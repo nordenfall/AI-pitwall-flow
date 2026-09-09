@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Отказ на команды, вываливающие большой файл в контекст целиком.
+
+Парная к read_guard.py: тот сторожит инструмент Read, этот — путь через Bash,
+включая переписывание команд вывода в обёртку-прокси, которое иначе проходит
+мимо сторожа.
+"""
+import json, os, re, shlex, sys
+
+LIMIT = {{BIG_FILE_LIMIT_KB}} * 1024
+DUMP = {{DUMP_COMMANDS}}
+SKIP_EXT = {{SKIP_EXT_BASH}}
+# Обёртка, переписывающая команды вывода (`<обёртка> <подкоманда> <файл>`).
+# Прокси в проекте нет — оставить обе строки пустыми, ветка выключится.
+PROXY_CMD = "{{PROXY_COMMAND}}"
+PROXY_READ_SUBCOMMAND = "{{PROXY_READ_SUBCOMMAND}}"
+HEREDOC = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
+
+
+def strip_heredocs(cmd):
+    """Тело heredoc — это данные, а не команды: `cat` внутри скрипта не считается."""
+    out, lines, i = [], cmd.split('\n'), 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        m = HEREDOC.search(line)
+        i += 1
+        if m:
+            delim = m.group(1)
+            while i < len(lines) and lines[i].strip() != delim:
+                i += 1
+            i += 1
+    return '\n'.join(out)
+
+
+def statements(cmd):
+    for part in re.split(r';|&&|\|\||\n', cmd):
+        part = part.strip()
+        if part:
+            yield part
+
+
+def offenders(stmt, cwd):
+    # пайп означает потребителя, редирект — что вывод уходит в файл, не в контекст
+    if '|' in stmt or '>' in stmt:
+        return []
+    try:
+        tok = shlex.split(stmt)
+    except ValueError:
+        return []
+    if not tok:
+        return []
+    name = os.path.basename(tok[0])
+    args = tok[1:]
+    if PROXY_CMD and name == PROXY_CMD and args[:1] == [PROXY_READ_SUBCOMMAND]:
+        args = args[1:]
+    elif name == 'tail' and not re.search(r'-n\s*\+', stmt):
+        return []                      # tail без `-n +N` ограничен по умолчанию
+    elif name == 'tail':
+        pass
+    elif name not in DUMP:
+        return []
+    bad = []
+    for a in args:
+        if a.startswith('-'):
+            continue
+        p = a if os.path.isabs(a) else os.path.join(cwd, a)
+        if os.path.splitext(p)[1].lower() in SKIP_EXT:
+            continue
+        try:
+            size = os.path.getsize(p)
+        except OSError:
+            continue
+        if size > LIMIT:
+            bad.append((a, size))
+    return bad
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        return
+    if data.get('tool_name') != 'Bash':
+        return
+    cmd = (data.get('tool_input') or {}).get('command') or ''
+    cwd = data.get('cwd') or os.getcwd()
+    bad = []
+    for stmt in statements(strip_heredocs(cmd)):
+        bad += offenders(stmt, cwd)
+    if not bad:
+        return
+    who = ', '.join(f'{n} — {s // 1024} KB' for n, s in bad)
+    print(json.dumps({'hookSpecificOutput': {
+        'hookEventName': 'PreToolUse',
+        'permissionDecision': 'deny',
+        'permissionDecisionReason': (
+            f'Команда вываливает файл целиком: {who}. Он осядет в контексте до конца '
+            'сессии. Возьми нужное место: grep по слову, затем sed -n "N,Mp", либо '
+            'добавь пайп в head/tail. Оглавление — grep -n "^#" <путь>. '
+            'Нужен весь файл в работу — перенаправь в файл, а не в контекст.')}},
+        ensure_ascii=False))
+
+
+main()

@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: {{CI_RUNNER}}
+    steps:
+      - uses: actions/checkout@v4
+{{CI_SETUP_STEPS}}
+      - run: {{LINT_COMMAND}}
+
+  test:
+    runs-on: {{CI_RUNNER}}
+    steps:
+      - uses: actions/checkout@v4
+{{CI_SETUP_STEPS}}
+      - run: {{TEST_COMMAND}}
