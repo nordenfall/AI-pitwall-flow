@@ -51,10 +51,18 @@ cd /path/to/repo
 echo '{"tool_name":"Read","tool_input":{"file_path":"<большой файл>"}}' | python3 .claude/hooks/read_guard.py
 echo '{"tool_name":"Bash","tool_input":{"command":"cat <большой файл>"},"cwd":"'"$PWD"'"}' | python3 .claude/hooks/bash_guard.py
 echo '{"cwd":"'"$PWD"'"}' | python3 .claude/hooks/index_check.py
+echo '{"message":{"usage":{"input_tokens":2,"cache_read_input_tokens":999999}}}' > /tmp/t.jsonl
+export CLAUDE_PROJECT_DIR="$PWD"
+python3 .claude/hooks/context_budget.py <<< '{"hook_event_name":"PostToolUse","session_id":"t","transcript_path":"/tmp/t.jsonl","tool_name":"Read"}'
+python3 .claude/hooks/context_budget.py <<< '{"hook_event_name":"PreToolUse","session_id":"t","transcript_path":"/tmp/t.jsonl","tool_name":"Read","tool_input":{"file_path":"src/a"}}'
+rm -rf .claude/.budget /tmp/t.jsonl
 ```
 
 Первые два должны вернуть отказ на файле больше порога и промолчать на
-маленьком. Третий молчит, пока индексы сходятся с телами.
+маленьком. Третий молчит, пока индексы сходятся с телами. Четвёртый вернёт
+предупреждение о половине бюджета, пятый — `"permissionDecision": "ask"`;
+`cache_read_input_tokens` в поддельном транскрипте держать заведомо больше
+`CONTEXT_BUDGET_TOKENS`.
 
 ## 5. Завести файл целей
 
@@ -100,6 +108,9 @@ echo '{"cwd":"'"$PWD"'"}' | python3 .claude/hooks/index_check.py
 
 - **Порог `BIG_FILE_LIMIT_KB`.** Если хук не сработал ни разу — файлы ещё малы,
   и ритуал точечного чтения пока стоит дороже, чем экономит.
+- **Бюджет `CONTEXT_BUDGET_TOKENS`.** Спрашивает каждую сессию и всегда
+  невпопад — занижен. Не сработал ни разу — не тормозит там, где внимание уже
+  разбавлено. Сверять с тем, что показывает `/context`.
 - **Границы между агентами.** Если исполнитель раз за разом возвращает «Требует
   решения» по чужой теме — граница проведена не там.
 - **Раскладка моделей.** Поднимать до `{{MODEL_HIGH}}` там, где `{{MODEL_LOW}}`
