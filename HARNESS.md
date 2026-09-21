@@ -54,7 +54,7 @@ git не хранит. Оказалось, оно же бережёт кэш: н
 | `.claude/settings.local.json` | локальный allow-list разрешений, пустой | харнесс при вызове инструмента |
 | `.claude/hooks/read_guard.py` | запрет `Read` большого файла без диапазона | `PreToolUse`, matcher `Read` |
 | `.claude/hooks/bash_guard.py` | то же для команд вывода через Bash | `PreToolUse`, matcher `Bash` |
-| `.claude/hooks/context_budget.py` | бюджет окна за сессию по `usage` транскрипта | `PostToolUse` предупреждает, `PreToolUse` тормозит |
+| `.claude/hooks/context_budget.py` | измеряет окно по `usage` транскрипта, говорит раз за сессию | `PostToolUse` |
 | `.claude/hooks/index_check.py` | сверка индексов с телами на остановке | `Stop` |
 | `.claude/agents/README.md` | общий контракт саб-агентов, принцип раскладки моделей | человеком и главным тредом |
 | `.claude/agents/{{DECIDER_AGENT}}.md` | решающий агент: выбирает технологии, кода не пишет | по вызову |

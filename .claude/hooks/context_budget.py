@@ -1,32 +1,24 @@
 #!/usr/bin/env python3
-"""Бюджет контекста на сессию по настоящему размеру окна.
+"""Измеритель окна: один раз за сессию говорит, что бюджет перейдён.
 
-read_guard и bash_guard ловят один большой файл. Вниманию же всё равно, одним
-куском пришло или десятью: десять чтений по 40 KB проходят обоих сторожей и
-разбавляют контекст сильнее, чем одно на 300 KB, которое они ловят.
+Не сторож. Остальные три хука требуют того, что модель может сделать сама —
+взять диапазон, дописать строку индекса. Почистить контекст она не может,
+`/clear` набирает человек, поэтому здесь нет отказа и нет запроса разрешения:
+механизм — правило «одна подтаска — одна сессия», а это прибор при нём.
 
-Размер берётся из `usage` последней записи assistant в транскрипте сессии —
-тем же токенизатором, со всем, что в окне, и сам падает после компактизации.
-Считать байты ответов инструментов нельзя: счётчик разошёлся бы с реальностью
-на первом же сжатии истории и дёргал бы на уже чистом контексте.
+Размер берётся из `usage` последней записи assistant в транскрипте — тем же
+токенизатором, со всем, что в окне, и сам падает после компактизации.
 """
 import glob, json, os, sys, time
 
 BUDGET = {{CONTEXT_BUDGET_TOKENS}}
-GATED = {'Read', 'Bash', 'Grep', 'Glob'}
 PROGRESS = "{{PROGRESS_FILE}}"
-# Файлы выхода из сессии: без них порог запер бы сам себя — строку прогресса
-# перед `/clear` надо чем-то дописать.
-EXEMPT = {os.path.basename(PROGRESS), os.path.basename("{{TASKS_FILE}}")}
 STALE_SEC = 24 * 3600
 
 
-def root():
-    return os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd()
-
-
-def state_path(session):
-    d = os.path.join(root(), '.claude', '.budget')
+def flag_path(session):
+    d = os.path.join(os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd(),
+                     '.claude', '.budget')
     os.makedirs(d, exist_ok=True)
     safe = ''.join(c for c in session if c.isalnum() or c in '-_')[:64] or 'default'
     return os.path.join(d, safe)
@@ -43,31 +35,13 @@ def sweep(path):
         pass
 
 
-def load(path):
-    try:
-        with open(path, encoding='utf-8') as f:
-            warned, asked, gate = f.read().split()
-        return int(warned), int(asked), int(gate)
-    except (OSError, ValueError):
-        return 0, 0, BUDGET
-
-
-def save(path, warned, asked, gate):
-    try:
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(f'{warned} {asked} {gate}')
-    except OSError:
-        pass
-
-
 def transcript(data):
     p = data.get('transcript_path')
     if p and os.path.isfile(p):
         return p
     session = data.get('session_id') or ''
-    if not session:
-        return None
-    hits = glob.glob(os.path.expanduser(f'~/.claude/projects/*/{session}.jsonl'))
+    hits = glob.glob(os.path.expanduser(f'~/.claude/projects/*/{session}.jsonl')) \
+        if session else []
     return hits[0] if hits else None
 
 
@@ -79,9 +53,7 @@ def tail(path, size):
         f.seek(start)
         chunk = f.read()
     lines = chunk.split(b'\n')
-    if start:
-        lines = lines[1:]
-    return lines
+    return lines[1:] if start else lines
 
 
 def amount(v):
@@ -115,55 +87,12 @@ def context_tokens(data):
                 'cache_read_input_tokens'))
             if total:
                 return total
-        if size >= os.path.getsize(path):
+        try:
+            if size >= os.path.getsize(path):
+                break
+        except OSError:
             break
     return None
-
-
-def pre(data, path, ctx):
-    if data.get('tool_name') not in GATED or ctx is None:
-        return
-    ti = data.get('tool_input') or {}
-    target = ti.get('file_path') or ti.get('path') or ''
-    if os.path.basename(target) in EXEMPT:
-        return
-    warned, asked, gate = load(path)
-    if ctx < gate:
-        return
-    save(path, warned, 1, gate)
-    json.dump({'hookSpecificOutput': {
-        'hookEventName': 'PreToolUse',
-        'permissionDecision': 'ask',
-        'permissionDecisionReason': (
-            f'В окне {ctx // 1000}k токенов при бюджете {BUDGET // 1000}k. '
-            f'Дальше внимание разбавлено настолько, что прочитанное чаще мешает, '
-            f'чем помогает. Правильный ход: допиши в `{PROGRESS}` строку — что '
-            f'выяснено и где лежит, — и сделай /clear; «Точка входа» в CLAUDE.md '
-            f'вернёт в работу за несколько чтений. Работы осталось два-три хода '
-            f'— тогда дешевле доделать здесь, подтверди продолжение.')}},
-        sys.stdout, ensure_ascii=False)
-
-
-def post(data, path, ctx):
-    if ctx is None:
-        return
-    warned, asked, gate = load(path)
-    # Сторожевой вызов дошёл до конца после спроса — человек разрешил
-    # продолжать. Отодвигаем, иначе спрашивали бы каждый ход.
-    if asked and data.get('tool_name') in GATED:
-        gate, asked = ctx + BUDGET // 2, 0
-    out = None
-    if not warned and ctx >= BUDGET // 2:
-        warned = 1
-        text = (f'Контекст сессии: {ctx // 1000}k токенов из {BUDGET // 1000}k '
-                f'бюджета. Дальше читать точечнее, разведку — в саб-агента; '
-                f'к порогу подойдёт — строка в `{PROGRESS}` и /clear.')
-        out = {'hookSpecificOutput': {'hookEventName': 'PostToolUse',
-                                      'additionalContext': text},
-               'systemMessage': text}
-    save(path, warned, asked, gate)
-    if out:
-        json.dump(out, sys.stdout, ensure_ascii=False)
 
 
 def main():
@@ -171,13 +100,24 @@ def main():
         data = json.load(sys.stdin)
     except Exception:
         return 0
-    path = state_path(data.get('session_id') or '')
+    path = flag_path(data.get('session_id') or '')
     sweep(path)
+    if os.path.exists(path):
+        return 0                      # за сессию говорим один раз
     ctx = context_tokens(data)
-    if data.get('hook_event_name') == 'PostToolUse':
-        post(data, path, ctx)
-    else:
-        pre(data, path, ctx)
+    if ctx is None or ctx < BUDGET:
+        return 0
+    try:
+        open(path, 'w').close()
+    except OSError:
+        pass
+    text = (f'Окно сессии: {ctx // 1000}k токенов при бюджете {BUDGET // 1000}k. '
+            f'Столько обычно значит, что подтаска не прошла критерий '
+            f'атомарности. Выжми выясненное в строку `{PROGRESS}` сейчас, пока '
+            f'знание в контексте, и скажи человеку, что пора /clear.')
+    json.dump({'hookSpecificOutput': {'hookEventName': 'PostToolUse',
+                                      'additionalContext': text},
+               'systemMessage': text}, sys.stdout, ensure_ascii=False)
     return 0
 
 

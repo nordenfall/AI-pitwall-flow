@@ -28,15 +28,6 @@
             "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/bash_guard.py\""
           }
         ]
-      },
-      {
-        "matcher": "Read|Bash|Grep|Glob|WebFetch|WebSearch|Task|mcp__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_budget.py\""
-          }
-        ]
       }
     ],
     "PostToolUse": [
