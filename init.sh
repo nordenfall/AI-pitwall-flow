@@ -55,7 +55,7 @@ trap 'rm -rf "$TMP"' EXIT
 KEYS="$(
   {
     cd "$HARNESS_DIR"
-    find . -type f ! -name '.harness.values' -print0 |
+    find . -path ./.git -prune -o -type f ! -name '.harness.values' -print0 |
       while IFS= read -r -d '' f; do
         skip=0
         for m in $META_FILES; do [ "./$m" = "$f" ] && skip=1; done
@@ -176,6 +176,32 @@ for root, dirs, files in os.walk(harness):
             f.write(body)
         shutil.copymode(src, dst)
         written.append(os.path.relpath(dst, target))
+
+GOAL_STUB = """# Цели
+
+Состав работ и критерии приёмки. Каждый критерий — с проверкой, дающей да/нет.
+
+Файл подтягивается в постоянный контекст директивой `@` из `CLAUDE.md`, поэтому
+он маленький: он в контексте всегда.
+
+## Что делаем
+
+## Критерии приёмки
+"""
+
+# `CLAUDE.md` импортирует файл целей директивой `@`, а заводится он в проекте.
+# Без заглушки в постоянном контексте до шага 5 чеклиста висит битый импорт.
+goal = values.get('GOAL_FILE', '').strip()
+if goal:
+    gp = os.path.join(target, goal)
+    if dry:
+        if not os.path.exists(gp):
+            written.append(goal + '  (заглушка)')
+    elif not os.path.exists(gp):
+        os.makedirs(os.path.dirname(gp) or target, exist_ok=True)
+        with open(gp, 'w', encoding='utf-8') as f:
+            f.write(GOAL_STUB)
+        print(goal + '  (заглушка, наполнить по CUSTOMIZE.md шаг 5)')
 
 for p in sorted(written):
     print(('[dry-run] ' if dry else '') + p)

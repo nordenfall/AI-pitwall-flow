@@ -30,7 +30,7 @@
         ]
       },
       {
-        "matcher": "Read|Bash|Grep|Glob",
+        "matcher": "Read|Bash|Grep|Glob|WebFetch|WebSearch|Task|mcp__.*",
         "hooks": [
           {
             "type": "command",
