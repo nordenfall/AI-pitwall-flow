@@ -76,15 +76,21 @@ VALUES_DIR="$TMP/values"
 mkdir -p "$VALUES_DIR"
 
 load_values_file() {
-  local file="$1" line key val
+  local file="$1" line key val src base
   [ -r "$file" ] || return 0
+  base="$(cd "$(dirname "$file")" && pwd)"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
     key="${line%%=*}"
     val="${line#*=}"
     case "$key" in *[!A-Z0-9_]*) continue ;; esac
     if [ "${val:0:1}" = "@" ]; then
-      local src="${val:1}"
+      src="${val:1}"
+      # Ссылка относительная — искать рядом с самим файлом значений, а не в
+      # текущем каталоге: иначе переезд репозитория рвёт повторный прогон.
+      if [ "${src:0:1}" != "/" ] && [ -f "$base/$src" ]; then
+        src="$base/$src"
+      fi
       [ -f "$src" ] || { echo "нет файла значения: $src" >&2; exit 2; }
       cp "$src" "$VALUES_DIR/$key"
     else
@@ -238,7 +244,7 @@ if [ "$DRY_RUN" = "0" ]; then
     for key in $KEYS; do
       if [ "$(wc -l < "$VALUES_DIR/$key")" -gt 0 ]; then
         cp "$VALUES_DIR/$key" "$TARGET/.harness-value-$key.txt"
-        echo "$key=@$TARGET/.harness-value-$key.txt"
+        echo "$key=@.harness-value-$key.txt"
       else
         echo "$key=$(cat "$VALUES_DIR/$key")"
       fi
