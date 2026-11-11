@@ -29,6 +29,16 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_budget.py\""
+          }
+        ]
+      }
     ]
   }
 }

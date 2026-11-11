@@ -55,7 +55,7 @@ trap 'rm -rf "$TMP"' EXIT
 KEYS="$(
   {
     cd "$HARNESS_DIR"
-    find . -type f ! -name '.harness.values' -print0 |
+    find . -path ./.git -prune -o -type f ! -name '.harness.values' -print0 |
       while IFS= read -r -d '' f; do
         skip=0
         for m in $META_FILES; do [ "./$m" = "$f" ] && skip=1; done
@@ -76,15 +76,21 @@ VALUES_DIR="$TMP/values"
 mkdir -p "$VALUES_DIR"
 
 load_values_file() {
-  local file="$1" line key val
+  local file="$1" line key val src base
   [ -r "$file" ] || return 0
+  base="$(cd "$(dirname "$file")" && pwd)"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
     key="${line%%=*}"
     val="${line#*=}"
     case "$key" in *[!A-Z0-9_]*) continue ;; esac
     if [ "${val:0:1}" = "@" ]; then
-      local src="${val:1}"
+      src="${val:1}"
+      # Ссылка относительная — искать рядом с самим файлом значений, а не в
+      # текущем каталоге: иначе переезд репозитория рвёт повторный прогон.
+      if [ "${src:0:1}" != "/" ] && [ -f "$base/$src" ]; then
+        src="$base/$src"
+      fi
       [ -f "$src" ] || { echo "нет файла значения: $src" >&2; exit 2; }
       cp "$src" "$VALUES_DIR/$key"
     else
@@ -177,6 +183,32 @@ for root, dirs, files in os.walk(harness):
         shutil.copymode(src, dst)
         written.append(os.path.relpath(dst, target))
 
+GOAL_STUB = """# Цели
+
+Состав работ и критерии приёмки. Каждый критерий — с проверкой, дающей да/нет.
+
+Файл подтягивается в постоянный контекст директивой `@` из `CLAUDE.md`, поэтому
+он маленький: он в контексте всегда.
+
+## Что делаем
+
+## Критерии приёмки
+"""
+
+# `CLAUDE.md` импортирует файл целей директивой `@`, а заводится он в проекте.
+# Без заглушки в постоянном контексте до шага 5 чеклиста висит битый импорт.
+goal = values.get('GOAL_FILE', '').strip()
+if goal:
+    gp = os.path.join(target, goal)
+    if dry:
+        if not os.path.exists(gp):
+            written.append(goal + '  (заглушка)')
+    elif not os.path.exists(gp):
+        os.makedirs(os.path.dirname(gp) or target, exist_ok=True)
+        with open(gp, 'w', encoding='utf-8') as f:
+            f.write(GOAL_STUB)
+        print(goal + '  (заглушка, наполнить по CUSTOMIZE.md шаг 5)')
+
 for p in sorted(written):
     print(('[dry-run] ' if dry else '') + p)
 for p in sorted(skipped):
@@ -212,7 +244,7 @@ if [ "$DRY_RUN" = "0" ]; then
     for key in $KEYS; do
       if [ "$(wc -l < "$VALUES_DIR/$key")" -gt 0 ]; then
         cp "$VALUES_DIR/$key" "$TARGET/.harness-value-$key.txt"
-        echo "$key=@$TARGET/.harness-value-$key.txt"
+        echo "$key=@.harness-value-$key.txt"
       else
         echo "$key=$(cat "$VALUES_DIR/$key")"
       fi
