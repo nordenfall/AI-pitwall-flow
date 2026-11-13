@@ -47,6 +47,24 @@ $setup-harness --target "/path/to/project" --agent both --profile light --contex
 Нужны Bash и Python 3.9+ на Linux или macOS. Для проектных хуков Codex
 нужен Git в целевом репозитории.
 
+### Цели и критерии из документации проекта
+
+`setup-harness` ищет PRD, продуктовые спецификации и ТЗ в целевом проекте.
+Если отдельного документа нет, он смотрит продуктовые разделы README.
+В `product` цели и критерии приёмки попадают в новый файл целей, а в
+`light` — в новый план в пределах выбранной задачи. Существующие файлы
+состояния сохраняются.
+
+Укажи `--product-doc`, чтобы выбрать конкретный источник. Путь можно
+задать относительно `--target` или абсолютным путём.
+
+```text
+$setup-harness --target "/path/to/project" --agent both --profile product --product-doc "docs/Product Brief.md"
+```
+
+`--product-doc` поддерживают `$setup-harness` в Codex и `/setup-harness`
+в Claude Code. Чтение продуктовых документов происходит в скилле.
+
 ### Установка из терминала
 
 При прямом вызове `init.sh` для нового проекта используются `claude` и
