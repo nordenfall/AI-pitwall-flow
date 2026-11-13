@@ -1,6 +1,5 @@
-# Счётчики бюджета контекста, по файлу на сессию.
-.claude/.budget/
-
 # Значения подстановки, записанные init.sh при установке харнесса.
 .harness.values
+.harness-values/
 .harness-value-*.txt
+__pycache__/

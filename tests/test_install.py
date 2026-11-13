@@ -1,0 +1,410 @@
+import concurrent.futures
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+INIT = ROOT / 'init.sh'
+DECISION = '\n## D-001  Решение\nТекст решения.\n'
+VALUES = {
+    'ACTIVE_SECTION': '## Сейчас',
+    'AGENT_NAME': 'fixer',
+    'AGENT_MODEL': 'sonnet',
+    'AGENT_TOOLS': 'Read, Grep, Glob, Bash, Edit, Write',
+    'AGENT_TOOLS_READONLY': 'Read, Grep, Glob',
+    'BIG_FILE_LIMIT_KB': '1',
+    'CODEX_AGENT_MODEL': '',
+    'CODEX_DECIDER_MODEL': '',
+    'COMMENT_MAX_LINES': '2',
+    'CONTEXT_BUDGET_TOKENS': '10000',
+    'DECIDER_AGENT': 'architect',
+    'DECISION_PREFIX': 'D-',
+    'DECISIONS_ARCHIVE_FILE': 'docs/decisions-archive.md',
+    'DECISIONS_FILE': 'DECISIONS.md',
+    'DOCS_DIR': 'docs',
+    'DUMP_COMMANDS': "{'cat', 'less'}",
+    'GOAL_FILE': 'docs/goals.md',
+    'HOOK_RUNNER': 'python3',
+    'INDEX_SECTION': '## Индекс',
+    'LINT_CHECK_INVOCATION': 'true',
+    'LINT_COMMAND': './scripts/lint.sh',
+    'LINT_FIX_INVOCATION': 'true',
+    'LOG_SECTION': '## Лог',
+    'MODEL_HIGH': 'opus',
+    'MODEL_LOW': 'sonnet',
+    'PITFALLS_FULL_SECTION': '## Разборы',
+    'PITFALLS_SECTION': '## Грабли',
+    'PLAN_FILE': 'PLAN.md',
+    'PROGRESS_ARCHIVE_FILE': 'docs/progress-archive.md',
+    'PROGRESS_FILE': 'PROGRESS.md',
+    'PROJECT_CONTEXT': '@context.txt',
+    'PROJECT_NAME': 'Проверка HARNESS',
+    'QUESTION_PREFIX': 'Q',
+    'SKIP_EXT_BASH': "{'.png'}",
+    'SKIP_EXT_READ': "{'.png'}",
+    'STACK': 'Python',
+    'SUBTASK_ID_EXAMPLE': 'B3.1',
+    'TASKS_ARCHIVE_FILE': 'docs/tasks-archive.md',
+    'TASKS_FILE': 'TASKS.md',
+    'TEST_COMMAND': './scripts/test.sh',
+    'TEST_DEFAULT_ARGS': '-q',
+    'TEST_INVOCATION': """python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "$@" """.rstrip(),
+}
+CONTEXT = 'Проект с "кавычками" и \\ обратной чертой.\nВторая строка.'
+
+
+def invoke(*args, check=True, **kwargs):
+    return subprocess.run(args, text=True, capture_output=True, check=check, **kwargs)
+
+
+def make_values(folder, agent, profile, **overrides):
+    keys = invoke(INIT, '--agent', agent, '--profile', profile, '--list-keys').stdout.splitlines()
+    entries = {}
+    for entry in keys:
+        key = entry.removesuffix('=')
+        if match := re.fullmatch(r'EXECUTOR_([123])_(NAME|MODEL|TOOLS)', key):
+            number, field = match.groups()
+            entries[key] = f'executor-{number}' if field == 'NAME' else VALUES['AGENT_' + field]
+        elif key.endswith('_DESCRIPTION'):
+            entries[key] = 'Проверка: описание с "кавычками" и #'
+        elif key.startswith('CODEX_'):
+            entries[key] = ''
+        else:
+            entries[key] = VALUES.get(key, 'Описание для ' + key)
+    entries.update(overrides)
+    (folder / 'context.txt').write_text(CONTEXT + '\n', encoding='utf-8')
+    values = folder / 'project.values'
+    values.write_text(''.join(f'{key}={value}\n' for key, value in entries.items()), encoding='utf-8')
+    return values
+
+
+class InstallTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='harness-test-')
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+
+    def install(self, target, agent, profile=None, values=None, *extra, check=True):
+        args = [INIT, '--target', target, '--agent', agent]
+        if profile:
+            args.extend(('--profile', profile))
+        if values:
+            args.extend(('--values', values))
+        return invoke(*args, *extra, check=check)
+
+    def test_install_matrix(self):
+        for profile in ('light', 'product'):
+            for agent in ('claude', 'codex', 'both'):
+                with self.subTest(profile=profile, agent=agent):
+                    values = make_values(self.base, agent, profile)
+                    target = self.base / f'{agent}-{profile}'
+                    dry = self.install(target, agent, profile, values, '--dry-run')
+                    self.assertFalse(target.exists())
+                    self.assertIn('будет создан: AGENTS.md', dry.stdout)
+                    self.install(target, agent, profile, values)
+                    self.assertTrue((target / 'AGENTS.md').is_file())
+                    self.assertEqual((target / 'PLAN.md').exists(), profile == 'light')
+                    self.assertEqual((target / 'TASKS.md').exists(), profile == 'product')
+                    if profile == 'product':
+                        self.assertIn('\n## Сейчас\n', (target / 'TASKS.md').read_text())
+                    self.assertEqual((target / '.claude').exists(), agent in ('claude', 'both'))
+                    self.assertEqual((target / '.codex').exists(), agent in ('codex', 'both'))
+                    if agent != 'codex':
+                        self.assertNotIn('context7', json.loads((target / '.mcp.json').read_text())['mcpServers'])
+                    if agent != 'claude':
+                        self.assertNotIn('mcp_servers', tomllib.loads((target / '.codex/config.toml').read_text()))
+                    skill_source = ROOT / 'templates/common/skills/add-subagent/SKILL.md'
+                    for client, skill_dir in (('claude', '.claude'), ('codex', '.agents')):
+                        skill = target / skill_dir / 'skills/add-subagent/SKILL.md'
+                        if agent in (client, 'both'):
+                            self.assertEqual(skill.read_bytes(), skill_source.read_bytes())
+                        else:
+                            self.assertFalse(skill.exists())
+                        workflow = target / skill_dir / 'skills/product-workflow/SKILL.md'
+                        self.assertEqual(workflow.is_file(), profile == 'product' and agent in (client, 'both'))
+                        if workflow.exists():
+                            body = workflow.read_text(encoding='utf-8')
+                            self.assertIn('TASKS.md', body)
+                            self.assertIn('Описание для AGENT_ROUTING_TABLE', body)
+                            self.assertNotIn('{{', body)
+                    if agent != 'codex':
+                        self.assertTrue((target / 'CLAUDE.md').read_text().startswith('@AGENTS.md\n'))
+                        hook = json.loads((target / '.claude/settings.json').read_text())['hooks']
+                        self.assertEqual('PostToolUse' in hook, profile == 'product')
+                        self.assertEqual('Stop' in hook, profile == 'product')
+                        self.assertEqual(len(list((target / '.claude/agents').glob('*.md'))) - 1,
+                                         1 if profile == 'light' else 4)
+                    if agent != 'claude':
+                        hook = json.loads((target / '.codex/hooks.json').read_text())['hooks']
+                        self.assertEqual('Stop' in hook, profile == 'product')
+                        self.assertEqual(list(hook), ['PreToolUse', 'Stop'] if profile == 'product'
+                                         else ['PreToolUse'])
+                        roles = [tomllib.loads(path.read_text()) for path in
+                                 (target / '.codex/agents').glob('*.toml')]
+                        self.assertEqual(len(roles), 1 if profile == 'light' else 4)
+                        self.assertTrue(all(CONTEXT in role['developer_instructions'] for role in roles))
+                        self.assertTrue(all('model' not in role for role in roles))
+                    self.assertFalse((target / 'HARNESS.md').exists())
+                    self.assertFalse((target / 'templates').exists())
+                    self.assertEqual(json.loads(invoke(target / 'scripts/test.sh').stdout), ['-q'])
+                    args = invoke(target / 'scripts/test.sh', '-k', 'api and auth')
+                    self.assertEqual(json.loads(args.stdout), ['-k', 'api and auth'])
+                    invoke(INIT, '--target', target)
+                    self.assertEqual((target / '.claude').exists(), agent in ('claude', 'both'))
+                    self.assertEqual((target / '.codex').exists(), agent in ('codex', 'both'))
+
+    def test_context7_installs_for_selected_clients(self):
+        url = 'https://mcp.context7.com/mcp'
+        for agent in ('claude', 'codex', 'both'):
+            with self.subTest(agent=agent):
+                values = make_values(self.base, agent, 'product')
+                lines = values.read_text().splitlines(keepends=True)
+                values.write_text(''.join(line for line in lines
+                                          if not line.startswith(('MCP_NOTE=', 'DOCS_MCP='))))
+                target = self.base / agent
+                self.install(target, agent, 'product', values, '--context7')
+                self.assertIn('Context7', (target / 'AGENTS.md').read_text())
+                claude = target / '.mcp.json'
+                codex = target / '.codex/config.toml'
+                self.assertEqual(claude.exists(), agent != 'codex')
+                self.assertEqual(codex.exists(), agent != 'claude')
+                if claude.exists():
+                    self.assertEqual(json.loads(claude.read_text())['mcpServers']['context7'],
+                                     {'type': 'http', 'url': url})
+                    self.assertIn('mcp__context7__*',
+                                  (target / '.claude/agents/architect.md').read_text())
+                if codex.exists():
+                    self.assertEqual(tomllib.loads(codex.read_text())['mcp_servers']['context7'],
+                                     {'url': url})
+                    role = tomllib.loads((target / '.codex/agents/architect.toml').read_text())
+                    self.assertIn('через Context7', role['developer_instructions'])
+
+    def test_context7_merges_project_configs_and_preserves_custom_entry(self):
+        values = make_values(self.base, 'both', 'light')
+        target = self.base / 'project'
+        self.install(target, 'both', 'light', values)
+        claude = target / '.mcp.json'
+        codex = target / '.codex/config.toml'
+        original_claude = {'mcpServers': {'other': {'type': 'http', 'url': 'https://example.test/mcp'}}}
+        original_toml = '# Keep this comment\n[mcp_servers.other]\ncommand = "echo"\n'
+        claude.write_text(json.dumps(original_claude))
+        codex.write_text(original_toml)
+        codex.chmod(0o600)
+        dry = self.install(target, 'both', None, None, '--context7', '--dry-run')
+        self.assertEqual(dry.stdout.count('будет добавлен Context7'), 2)
+        self.assertEqual(json.loads(claude.read_text()), original_claude)
+        self.assertEqual(codex.read_text(), original_toml)
+        self.install(target, 'both', None, None, '--context7')
+        claude_servers = json.loads(claude.read_text())['mcpServers']
+        codex_servers = tomllib.loads(codex.read_text())['mcp_servers']
+        self.assertEqual(claude_servers['other'], original_claude['mcpServers']['other'])
+        self.assertEqual(codex_servers['other'], {'command': 'echo'})
+        self.assertTrue(codex.read_text().startswith(original_toml))
+        self.assertEqual(codex.stat().st_mode & 0o777, 0o600)
+        for config in (claude, codex):
+            config.write_text(config.read_text().replace('https://mcp.context7.com/mcp',
+                                                        'https://mcp.context7.com/mcp/oauth'))
+        before = (claude.read_bytes(), codex.read_bytes())
+        self.install(target, 'both', None, None, '--context7')
+        self.install(target, 'both')
+        self.assertEqual((claude.read_bytes(), codex.read_bytes()), before)
+
+    def test_context7_validates_both_configs_before_writing(self):
+        values = make_values(self.base, 'both', 'light')
+        target = self.base / 'project'
+        self.install(target, 'both', 'light', values)
+        claude = target / '.mcp.json'
+        before = claude.read_bytes()
+        codex = target / '.codex/config.toml'
+        codex.write_text('[mcp_servers.other\n')
+        result = self.install(target, 'both', None, None, '--context7', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('некорректный TOML', result.stderr)
+        self.assertEqual(claude.read_bytes(), before)
+        self.assertEqual(codex.read_text(), '[mcp_servers.other\n')
+
+    def test_add_client_and_retry_preserves_work(self):
+        for profile, plan in (('light', 'PLAN.md'), ('product', 'TASKS.md')):
+            with self.subTest(profile=profile):
+                values = make_values(self.base, 'claude', profile)
+                target = self.base / profile
+                self.install(target, 'claude', profile, values)
+                plan_path = target / plan
+                skill_path = target / '.claude/skills/add-subagent/SKILL.md'
+                skill_path.unlink()  # Installation made before the skill was added.
+                handoff = '\n- [>] 1 Продолжить\n      Дальше: проверить api.py\n'
+                plan_path.write_text(plan_path.read_text() + handoff)
+                current_instructions = (target / 'AGENTS.md').read_text()
+                (self.base / 'context.txt').unlink()
+                self.install(target, 'codex')
+                self.assertIn(handoff, plan_path.read_text())
+                self.assertEqual((target / 'AGENTS.md').read_text(), current_instructions)
+                result = self.install(target, 'both')
+                self.assertTrue(skill_path.is_file())
+                self.assertIn(f'сохранён существующий: {plan}', result.stdout)
+                self.assertIn(handoff, plan_path.read_text())
+                other_profile = 'product' if profile == 'light' else 'light'
+                self.assertNotEqual(self.install(target, 'codex', other_profile,
+                                                 check=False).returncode, 0)
+
+    def test_preflight_rejects_invalid_render_and_paths(self):
+        for number, overrides in enumerate((
+            {'PROJECT_NAME': '{{UNRESOLVED}}'},
+            {'PLAN_FILE': '../outside.md'},
+            {'PLAN_FILE': 'AGENTS.md'},
+            {'PLAN_FILE': 'docs', 'DECISIONS_FILE': 'docs/decisions.md'},
+            {'TEST_INVOCATION': '('},
+        )):
+            with self.subTest(overrides=overrides):
+                values = make_values(self.base, 'both', 'light', **overrides)
+                target = self.base / f'target-{number}'
+                dry = self.install(target, 'both', 'light', values, '--dry-run', check=False)
+                self.assertNotEqual(dry.returncode, 0)
+                self.assertFalse(target.exists())
+                result = self.install(target, 'both', 'light', values, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(list(target.iterdir()), [])
+
+    def test_legacy_values_and_explicit_precedence(self):
+        values = make_values(
+            self.base, 'claude', 'product',
+            TEST_INVOCATION="""bash -c "printf '%s\\n' ${RUNNER_ARGS}" """.rstrip(),
+        )
+        target = self.base / 'legacy'
+        target.mkdir()
+        (target / '.harness.values').write_text(
+            values.read_text().replace('PROJECT_CONTEXT=@context.txt', 'PROJECT_CONTEXT=@missing.txt'),
+        )
+        (target / 'CLAUDE.md').write_text('Старые инструкции\n')
+        self.install(target, 'codex', values=values)
+        self.assertEqual((target / 'CLAUDE.md').read_text(), 'Старые инструкции\n')
+        self.assertIn('HARNESS_PROFILE=product', (target / '.harness.values').read_text())
+        args = invoke(target / 'scripts/test.sh', '-k', 'api and auth')
+        self.assertEqual(args.stdout.splitlines(), ['-k', 'api and auth'])
+
+    def test_default_profile_and_existing_project_config(self):
+        values = make_values(self.base, 'claude', 'product', GOAL_FILE='Project Docs/goals.md')
+        target = self.base / 'existing'
+        (target / '.claude').mkdir(parents=True)
+        config = target / '.claude/settings.json'
+        config.write_text('{"permissions": {"allow": ["Read"]}}\n')
+        result = invoke(INIT, '--target', target, '--values', values)
+        self.assertIn('сохранён существующий: .claude/settings.json', result.stdout)
+        self.assertEqual(config.read_text(), '{"permissions": {"allow": ["Read"]}}\n')
+        self.assertTrue((target / 'Project Docs/goals.md').exists())
+        self.assertIn('`Project Docs/goals.md`', (target / 'AGENTS.md').read_text())
+        self.assertEqual([line for line in (target / 'CLAUDE.md').read_text().splitlines()
+                          if line.startswith('@')], ['@AGENTS.md'])
+        self.assertFalse((target / '.codex').exists())
+
+    def test_setup_json_round_trip(self):
+        values = make_values(self.base, 'both', 'light')
+        entries = dict(line.split('=', 1) for line in values.read_text().splitlines())
+        context = '@путь — часть текста\nВторая строка с "кавычками" и \\'
+        entries['PROJECT_CONTEXT'] = context
+        path = self.base / 'setup.json'
+        path.write_text(json.dumps(entries))
+        target = self.base / 'dialog project'
+        args = (INIT, '--target', target, '--profile', 'light', '--agent', 'both',
+                '--values-json', path)
+
+        invoke(*args, '--dry-run')
+        self.assertFalse(target.exists())
+        invoke(*args)
+        self.assertIn(context, (target / 'AGENTS.md').read_text())
+        self.assertFalse((target / '.agents/skills/setup-harness').exists())
+        self.assertFalse((target / '.claude/skills/setup-harness').exists())
+        path.unlink()
+        (target / 'AGENTS.md').unlink()
+        invoke(INIT, '--target', target)
+        self.assertIn(context, (target / 'AGENTS.md').read_text())
+
+    def test_setup_json_rejects_non_string_values(self):
+        path = self.base / 'invalid.json'
+        path.write_text('{"BIG_FILE_LIMIT_KB": 50}')
+        target = self.base / 'target'
+        result = invoke(INIT, '--target', target, '--values-json', path, '--dry-run', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('строковыми значениями', result.stderr)
+        self.assertFalse(target.exists())
+
+    def test_installations_can_add_both_clients_concurrently(self):
+        values = make_values(self.base, 'both', 'light')
+        target = self.base / 'concurrent'
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            installs = [pool.submit(self.install, target, client, 'light', values)
+                        for client in ('claude', 'codex')]
+            for install in installs:
+                install.result()
+        self.assertTrue((target / 'CLAUDE.md').exists())
+        self.assertTrue((target / '.codex/agents/fixer.toml').exists())
+        self.assertIn('AGENT_MODEL=sonnet', (target / '.harness.values').read_text())
+        self.assertIn('CODEX_AGENT_MODEL=', (target / '.harness.values').read_text())
+
+    def test_hook_commands(self):
+        values = make_values(self.base, 'both', 'product')
+        target = self.base / 'repo with spaces'
+        self.install(target, 'both', 'product', values)
+        invoke('git', 'init', '-q', target)
+        subdir = target / 'src'
+        subdir.mkdir()
+        large = subdir / 'large.txt'
+        large.write_text('x' * 2048)
+
+        for agent, config in (('claude', '.claude/settings.json'), ('codex', '.codex/hooks.json')):
+            with self.subTest(agent=agent):
+                hooks = json.loads((target / config).read_text())['hooks']
+                bash = next(entry for entry in hooks['PreToolUse'] if 'Bash' in entry['matcher'])
+                bash_cmd = bash['hooks'][0]['command']
+                stop_cmd = hooks['Stop'][0]['hooks'][0]['command']
+                env = {'CLAUDE_PROJECT_DIR': str(target), 'PATH': '/usr/bin:/bin'}
+
+                def run_hook(command, payload, cwd=target):
+                    return invoke('bash', '-c', command, input=json.dumps(payload), cwd=cwd,
+                                  env=env).stdout
+
+                shell = {'tool_name': 'Bash', 'cwd': str(target),
+                         'tool_input': {'command': 'cat large.txt', 'workdir': 'src'}}
+                self.assertEqual(json.loads(run_hook(bash_cmd, shell))
+                                 ['hookSpecificOutput']['permissionDecision'], 'deny')
+                shell['tool_input']['command'] = 'sed -n "1,2p" large.txt'
+                self.assertEqual(run_hook(bash_cmd, shell), '')
+                decision_path = target / 'DECISIONS.md'
+                original = decision_path.read_text()
+                self.assertEqual(run_hook(stop_cmd, {'cwd': str(subdir)}, cwd=subdir), '')
+                decision_path.write_text(original + DECISION)
+                self.assertEqual(json.loads(run_hook(stop_cmd, {'cwd': str(subdir)}, cwd=subdir))
+                                 ['decision'], 'block')
+                self.assertEqual(run_hook(stop_cmd, {'stop_hook_active': True}), '')
+                checker = target / 'scripts/check_harness_indexes.py'
+                self.assertEqual(invoke(sys.executable, checker, check=False).returncode, 1)
+                decision_path.write_text(original + '\nD-001  Решение — proposed\n' + DECISION)
+                self.assertEqual(invoke(sys.executable, checker, cwd=subdir).returncode, 0)
+                decision_path.write_text(original)
+
+        read = {'tool_name': 'Read', 'tool_input': {'file_path': str(large)}}
+        guard = target / '.claude/hooks/read_guard.py'
+        result = invoke(sys.executable, guard, input=json.dumps(read))
+        self.assertEqual(json.loads(result.stdout)['hookSpecificOutput']['permissionDecision'], 'deny')
+        read['tool_input']['limit'] = 10
+        self.assertEqual(invoke(sys.executable, guard, input=json.dumps(read)).stdout, '')
+
+        transcript = target / 'session.jsonl'
+        transcript.write_text(json.dumps({'type': 'assistant', 'message': {'usage': {
+            'input_tokens': 50, 'cache_read_input_tokens': 20000,
+        }}}) + '\n')
+        budget = target / '.claude/hooks/context_budget.py'
+        payload = json.dumps({'hook_event_name': 'PostToolUse', 'session_id': 'test',
+                              'transcript_path': str(transcript)})
+        first = invoke(sys.executable, budget, input=payload, cwd=target).stdout
+        self.assertIn('additionalContext', json.loads(first)['hookSpecificOutput'])
+        self.assertEqual(invoke(sys.executable, budget, input=payload, cwd=target).stdout, '')
+
+
+if __name__ == '__main__':
+    unittest.main()
