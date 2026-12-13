@@ -46,6 +46,7 @@ sync when the contract changes.
 
 - Follow Main's consultation mode. Pause dependent work and send Main
   new reserved choices or departures from the agreed plan before acting.
+  For a `guided` epic, wait for Main to confirm plan approval before coding.
   In `guided`, stop at the assigned component and send Main code and test
   references for the walkthrough in the main thread.
 - Follow Main's assignment and the role's write limits. Tracked work lives in

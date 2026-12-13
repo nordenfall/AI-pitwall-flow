@@ -33,6 +33,34 @@ related steps into one progress entry per outcome.
         Next: <next step and file path>
 ```
 
+### Guided epic plan
+
+For `guided` epics only, use this structure under `{{ACTIVE_SECTION}}`.
+Repeat the component block in teaching order. Give each component a stable
+ID within the epic, one learning objective and one testable outcome.
+Group each subtask under exactly one component. Include its tests there.
+
+```text
+### <epic ID> — <title>
+Plan: proposed
+
+#### C1 — <component>
+Learn: <one concept to explain>
+Outcome: <observable behavior and acceptance criterion>
+Depends on: <component IDs or none>
+- [ ] {{SUBTASK_ID_EXAMPLE}}  <subtask and owner>
+Check: <command and expected result>
+Walkthrough: <example to trace before moving on>
+```
+
+Main shows the full plan in the main thread. Keep `proposed` until the
+user explicitly approves it. Then mark it `approved` and clear the plan
+approval checkpoint. While waiting, use
+the `[>]` checkpoint for plan approval and leave unstarted subtasks `[ ]`.
+On material changes, return the plan to `proposed` and preserve completed work.
+
+### Closing an epic
+
 When the epic closes, move the expanded block to `{{TASKS_ARCHIVE_FILE}}`.
 Create the archive on first use. Leave a one-line outcome in the backlog and
 list any outstanding manual checks separately.

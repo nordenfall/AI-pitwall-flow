@@ -36,6 +36,12 @@ Follow settled decisions and routine conventions without asking again.
 
 ## Guided walkthroughs
 
+For `guided` epics only, group subtasks in `{{TASKS_FILE}}` by component
+(one behavior, one learning objective). Show the ordered plan and walkthrough
+stops in the main thread. Wait for explicit user approval before implementing
+or assigning any component, including independent work. Check approval on
+resume. Follow `planning` for revisions.
+
 In `guided` only, after each verified component (one coherent behavior),
 Main must explain it in the main thread, even for solo work. Trace an example
 through the actual code and test with `path:line` references. Explain why the

@@ -207,6 +207,33 @@ class InstallTest(unittest.TestCase):
             invoke(INIT, '--target', target, '--update-skills')
             self.assertEqual(before, (target / '.harness/project.md').read_bytes())
 
+    def test_guided_epic_plan_in_custom_task_file(self):
+        target = self.base / 'guided-epic'
+        values = make_values(self.base, 'both', DECISION_MODE='guided',
+                             TASKS_FILE='docs/plan.md', ACTIVE_SECTION='## В работе',
+                             SUBTASK_ID_EXAMPLE='A7.2')
+        self.install(target, 'both', values)
+        main = ' '.join((target / 'AGENTS.md').read_text().split())
+        self.assertIn('For `guided` epics only', main)
+        self.assertIn('group subtasks in `docs/plan.md`', main)
+        self.assertIn('before implementing or assigning any component', main)
+        tasks = (target / 'docs/plan.md').read_text()
+        header, active = tasks.split('\n## В работе\n', 1)
+        self.assertIn('Plan: proposed', header)
+        self.assertIn('`approved`', header)
+        self.assertIn('#### C1', header)
+        self.assertIn('- [ ] A7.2', header)
+        self.assertIn('Walkthrough', header)
+        self.assertNotIn('#### C1', active)
+        for directory in CLIENT_DIRS.values():
+            skills = target / directory / 'skills'
+            planning = ' '.join((skills / 'planning/SKILL.md').read_text().split())
+            self.assertIn('one learning objective', planning)
+            self.assertIn('explicit approval', planning)
+            self.assertIn('main thread', planning)
+            delegation = ' '.join((skills / 'delegation/SKILL.md').read_text().split())
+            self.assertIn('approved epic plan', delegation)
+
     def test_decision_mode_default_and_project_override(self):
         values = make_values(self.base, 'codex')
         self.assertIn('DECISION_MODE=key\n', values.read_text())

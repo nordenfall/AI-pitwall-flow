@@ -82,6 +82,50 @@ send the alternatives to Main. Main consults the user, records durable
 decisions and resumes affected assignments with the agreed constraints.
 Check the final diff against these decisions before accepting it.
 
+## Guided epic approval
+
+For a `guided` epic, Main proposes the full breakdown in the active section
+of `TASKS.md` (or your configured task file). Each component covers one
+independently testable behavior and one topic you can learn in a single
+walkthrough. Group its implementation and tests together. Split a feature
+when its parts need separate explanations.
+
+For example, a CSV importer might have this plan.
+
+```markdown
+### E7 — CSV import
+Plan: proposed
+
+#### C1 — Validate rows
+Learn: How validation turns input into a typed row or an error
+Outcome: A bad date identifies the failing row
+Depends on: none
+- [ ] E7.1  Parse and validate the date (Main)
+- [ ] E7.2  Test the error location (Main)
+Check: ./scripts/test.sh -k row_validation passes
+Walkthrough: Trace a bad date on row 50 to its error message
+
+#### C2 — Save the batch
+Learn: How a transaction protects an all-or-nothing import
+Outcome: A failed write leaves no partial records
+Depends on: C1
+- [ ] E7.3  Write the batch in a transaction (Main)
+- [ ] E7.4  Test rollback on a failed write (Main)
+Check: ./scripts/test.sh -k batch_rollback passes
+Walkthrough: Follow a failed insert through rollback and inspect the table
+```
+
+Main shows the sequence, grouped work, checks and stopping points in the
+main thread and asks you to approve or revise them. No component may be
+implemented or assigned while approval is pending. A checkpoint preserves
+the wait across sessions. Upon explicit approval, Main marks the plan
+`approved` and can start the first component. Technical decisions and
+later walkthroughs still need their own discussion.
+
+If boundaries, order or learning objectives change materially, Main preserves
+completed work and brings the revised plan back for approval. Routine edits,
+standalone tasks and `key` mode require no epic approval.
+
 ## Guided walkthroughs
 
 In `guided`, a component is one coherent behavior you can check and explain.
@@ -114,7 +158,8 @@ to finish the task. The default `key` mode has no walkthrough pause.
    Keep atomic tasks intact. For changes across modules, trace the behavior
    from entry point to consumer and plan a final integration check.
 
-If the necessary decisions already stand, start at step 2. For example, while
+If the necessary decisions already stand, start at step 2. In `guided`,
+follow [epic approval](#guided-epic-approval) after step 2. For example, while
 the decider evaluates queue options, Main can plan upload validation. Work
 that depends on the broker waits for the choice. Keep dependent assignments
 in the same main session until a recorded handoff condition is met.

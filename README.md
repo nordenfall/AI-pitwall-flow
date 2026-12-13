@@ -36,12 +36,16 @@ project hooks, the target directory must be a Git repository.
 | Mode | Before implementation | After implementation |
 | --- | --- | --- |
 | `key` (default) | Choose major architecture, contracts, data handling and costly commitments. Main handles reversible details. | Get a short summary of the approach and its main trade-off. |
-| `guided` | Also discuss meaningful technical choices, alternatives and consequences before dependent work starts. | Main explains each verified component in the main thread and waits for your go-ahead before the next one. |
+| `guided` | Approve the component plan before an epic starts. Discuss meaningful technical choices before dependent work begins. | Main explains each verified component in the main thread and waits for your go-ahead before the next one. |
 
 For a learning project, add `--decision-mode guided` to either setup command.
 To switch for one task, tell Main “Walk me through this change in guided mode”
 or “Ask me only about key decisions for this task.” To switch permanently,
 change `DECISION_MODE` under **Decision mode** in `.harness/project.md`.
+
+For a [guided epic](WORKFLOW.md#guided-epic-approval), Main groups subtasks
+in `TASKS.md` by learning objective and shows you the walkthrough stops.
+You can split, merge or reorder components before approving the plan.
 
 The decider advises Main. Main asks you, including when a new trade-off
 appears mid-task. [See the same task in both modes](WORKFLOW.md#decision-modes).

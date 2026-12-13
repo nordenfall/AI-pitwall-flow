@@ -141,9 +141,12 @@ the decider and implementer prompts and any custom routing descriptions
 from a reference installation. Choose `key` if no preference is specified.
 Skill updates preserve these local files.
 
-For [guided walkthroughs](WORKFLOW.md#guided-walkthroughs), update the skills
-and merge the guided rules in `AGENTS.md`, the implementer prompts and the
-task file header. Preserve active tasks and checkpoints.
+For [guided epic approval](WORKFLOW.md#guided-epic-approval) and walkthroughs,
+update `planning` and `delegation`. Merge the guided rules in `AGENTS.md`,
+the implementer prompts, the Claude agent guide and the task file header
+including the **Guided epic plan** example. Preserve active tasks, IDs and
+checkpoints. Agree on the remaining components of any ongoing guided epic
+before resuming implementation.
 
 For the [adaptive checks and reporting rules](WORKFLOW.md#implement-and-check),
 [update the skills](HARNESS.md#update-skills) and merge the relevant sections

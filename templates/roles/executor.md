@@ -31,7 +31,9 @@ Follow approved choices and conventions. Use Main's mode or read
 `DECISION_MODE` in `.harness/project.md` (default `key`).
 
 - `key` — handle reversible local details. Report important choices and why.
-- `guided` — also pause for meaningful implementation choices, including
+- `guided` — for an epic, implement only the assigned component of the
+  approved plan. If approval or scope is unclear, check with Main first.
+  Also pause for meaningful implementation choices, including
   algorithms, data flow, failure behavior and test strategy. Send Main an
   example, relevant code paths and a test for the walkthrough. Stop at
   the component boundary. Main handles questions and continuation.

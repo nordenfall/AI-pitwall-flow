@@ -33,9 +33,10 @@ explain a clear trade-off directly. The same approval rules apply either way.
 
 Only Main asks the user. Wait for an explicit choice or delegation of that
 specific decision before dependent edits or assignments. Silence, a proposed
-record or an assumption never counts. Continue independent work. On a changed
-premise, explain the difference and reopen only the affected choice. Preserve
-pending questions and any task override in the checkpoint across handoffs.
+record or an assumption never counts. Continue independent work only within
+approved boundaries. If a premise changes, explain why and reopen only the
+affected choice. Preserve pending questions and any task override in the
+checkpoint across handoffs.
 
 ## Functional decomposition
 
@@ -46,10 +47,9 @@ pending questions and any task override in the checkpoint across handoffs.
 
 ## Technical decomposition
 
-In `guided`, identify components by independently testable behavior. Group
-related files, tests and subtasks into one walkthrough. Plan the sequence
-up front, but keep implementation within the current component until Main
-has explained it in the main thread and the user explicitly continues.
+In `guided`, group related files, tests and subtasks by independently testable
+behavior. Each component must have one learning objective that fits one
+walkthrough. Split unrelated concepts even when they share a feature.
 
 For each ready component, specify its contract, owner, edit boundaries,
 prerequisites, order, parallel work, acceptance criteria and check commands
@@ -60,3 +60,23 @@ Trace cross-module behavior from entry point to consumer. Name the modules
 and expected consumer behavior in an integration check against final code.
 Keep dependent work in one main session while a shared contract is open.
 Record the condition for independent handoff. Link to decisions by ID.
+
+## Guided epic approval
+
+For `guided` epics only, write the plan in the active task section using the
+guided template. Group subtasks under stable component IDs. Before coding,
+Main must show the ordered components, learning objectives, grouped subtasks,
+dependencies, checks and walkthrough stops in the main thread. Ask the user
+to approve or adjust the breakdown.
+
+Keep the plan `proposed`, save the pending checkpoint and end the turn.
+Until explicit approval of this plan, limit work to research and planning.
+Do not implement or assign any component. Answer questions,
+revise and present changes as needed. Silence, a new session and approval
+of a technology choice do not approve the plan.
+
+Record `approved` on confirmation. Work on one component at a time. Wait for
+explicit continuation after each walkthrough. On resume, check the
+plan and checkpoint before coding. If component boundaries, order or learning
+goals change materially, show the revised breakdown and obtain fresh approval
+before proceeding. Preserve completed IDs. Skip reapproval for routine edits.
