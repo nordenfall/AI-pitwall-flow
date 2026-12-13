@@ -83,10 +83,18 @@
 ## Агенты
 
 Общие поля описывают роль и порядок работы. Поля моделей и инструментов
-Claude Code читаются при `--agent claude` или `--agent both`. Codex наследует
-модель главного треда, если поле `CODEX_*_MODEL` пустое. Правила записи и
+Claude Code читаются при `--agent claude` или `--agent both`. Для ролей Codex модель и effort задаются независимо. Пустое поле
+оставляет выбор настройкам Codex. Модель главного треда выбирается в сессии. Правила записи и
 команд в промптах Codex действуют как инструкции агенту. Разрешения
 инструментов определяются настройками сессии Codex.
+
+В `product` есть два исполнителя (N = 1 или 2).
+Имена `verifier` и `reviewer` заняты отдельными ролями. Укажи их
+в таблицах маршрутизации и полномочий. Обе роли только проверяют. В Claude
+они используют `AGENT_TOOLS_READONLY` и соответственно `MODEL_LOW` и `MODEL_HIGH`.
+В Codex `--list-keys` для `product` включает [значения по умолчанию](WORKFLOW.md).
+Пропущенный параметр берётся из сохранённых значений или из этих настроек.
+Явно пустой параметр не записывается в TOML роли.
 
 | Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
 |---|---|---|---|
@@ -94,6 +102,10 @@ Claude Code читаются при `--agent claude` или `--agent both`. Code
 | `AGENT_MODEL`, `AGENT_TOOLS` | модель и список инструментов исполнителя light в Claude Code | `sonnet`, `Write, Read, Edit, Grep, Glob, Bash` | то же |
 | `CODEX_AGENT_MODEL` | модель исполнителя light в Codex, можно оставить пустым | пусто | пусто |
 | `CODEX_DECIDER_MODEL`, `CODEX_EXECUTOR_N_MODEL` | модели решающего и исполнителей product в Codex, можно оставить пустыми | пусто | пусто |
+| `CODEX_VERIFIER_MODEL`, `CODEX_REVIEWER_MODEL` | модели для направленной проверки и независимого ревью | `gpt-6.2-sol`, `gpt-6.3-astra` | то же |
+| `CODEX_VERIFIER_REASONING_EFFORT`, `CODEX_REVIEWER_REASONING_EFFORT` | effort этих ролей | `high`, `high` | то же |
+| `CODEX_AGENT_REASONING_EFFORT` | effort исполнителя light в Codex | `high` | пусто |
+| `CODEX_DECIDER_REASONING_EFFORT`, `CODEX_EXECUTOR_N_REASONING_EFFORT` | effort решающего или исполнителя product. Выбирай уровень, доступный модели в клиенте Codex | `high` | пусто |
 | `MODEL_HIGH` | модель туда, где ошибка размножается и всплывает поздно | `opus` | `opus` |
 | `MODEL_LOW` | модель туда, где работа механическая | `sonnet` | `sonnet` |
 | `AGENT_TOOLS_READONLY` | набор инструментов решающего агента | `Read, Grep, Glob, WebSearch` | то же |
@@ -103,7 +115,7 @@ Claude Code читаются при `--agent claude` или `--agent both`. Code
 | `DECIDER_DESCRIPTION` | строка `description` во фронт-маттере | по чему Claude выбирает агента | то же |
 | `DECIDER_INPUT_FALLBACK` | блок: таблица «чего нет в задании → что открыть» | таблица из двух колонок | то же |
 | `DECIDER_OPEN_CHOICES` | блок: перечень незакрытых выборов | список пунктов | список пунктов |
-| `EXECUTOR_N_NAME` | имя агента-исполнителя N (N = 1..3); оно же имя файла | `backend-architect` | `api-developer` |
+| `EXECUTOR_N_NAME` | имя агента-исполнителя N (N = 1 или 2); оно же имя файла | `backend-architect` | `api-developer` |
 | `EXECUTOR_N_DESCRIPTION` | строка `description` во фронт-маттере. **По ней Claude выбирает, кому делегировать** — писать конкретно, через дело, а не через должность | `Пишет модель данных, миграции и слой доступа. Вызывать, когда решение по схеме уже записано.` | `Пишет HTTP-слой: маршруты, схемы запросов, валидацию.` |
 | `EXECUTOR_N_MODEL` | модель этого агента | `opus` | `sonnet` |
 | `EXECUTOR_N_TOOLS` | набор инструментов | `Write, Read, Edit, Grep, Glob, Bash` | то же |

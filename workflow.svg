@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1300" width="1080" height="1300" role="img" aria-labelledby="title desc">
+<title id="title">HARNESS. Адаптивный выбор агентов</title>
+<desc id="desc">Main выделяет функции и зависимости, закрывает открытые вопросы и формирует технический план. Затем выбирает самостоятельную работу, одного или двух исполнителей. После тестов он выбирает приёмку, направленную проверку или независимое ревью. При противоречии возможна разовая эскалация.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path fill="#4e657b" d="M0 0L7 4L0 8Z"/></marker></defs>
+<rect width="1080" height="1300" fill="#f5f8fc"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="42" y="44" text-anchor="start" font-weight="700" font-size="17" fill="#006d62">AI-ASSIST     /     PRODUCT                                           CODEX     •     ADAPTIVE</text>
+<text x="42" y="97" text-anchor="start" font-weight="700" font-size="40" fill="#172f49">Когда подключать агентов</text>
+<rect x="42" y="125" width="630" height="105" rx="14" fill="#172f49" stroke="none" stroke-width="2"/>
+<text x="65" y="160" text-anchor="start" font-weight="700" font-size="24" fill="#ffffff">1. Функции и зависимости  /  Main</text>
+<text x="65" y="191" text-anchor="start" font-weight="400" font-size="18" fill="#ffffff">Astra 6.3 High определяет ожидаемое поведение.</text>
+<text x="65" y="215" text-anchor="start" font-weight="400" font-size="18" fill="#ffffff">Если решения приняты, сразу переходит к шагу 2.</text>
+<rect x="717" y="125" width="321" height="105" rx="14" fill="#e9e4fc" stroke="none" stroke-width="2"/>
+<text x="737" y="155" text-anchor="start" font-weight="700" font-size="17" fill="#6244a2">Выбор технологии открыт?</text>
+<text x="737" y="185" text-anchor="start" font-weight="700" font-size="19" fill="#172f49">Decider  /  Astra High</text>
+<text x="737" y="211" text-anchor="start" font-weight="400" font-size="16" fill="#435970">Предлагает варианты для Main.</text>
+<path d="M672 164H715" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M717 199H674" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M540 230V260" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="42" y="262" width="996" height="108" rx="14" fill="#172f49"/>
+<text x="65" y="296" font-weight="700" font-size="24" fill="#ffffff">2. Технический план  /  Main</text>
+<text x="65" y="327" font-size="18" fill="#ffffff">После принятия решений задаёт контракты, границы правок, порядок задач и проверки.</text>
+<text x="65" y="353" font-size="18" fill="#ffffff">Открытый вопрос задерживает только зависимые подзадачи.</text>
+<g transform="translate(0 140)">
+<path d="M200 250H880" stroke="#4e657b" stroke-width="2" fill="none" marker-end="none"/>
+<path d="M200 250V277" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M540 230V277" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M880 250V277" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="42" y="277" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
+<text x="200" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">ЛОКАЛЬНАЯ ПРАВКА</text>
+<text x="200" y="337" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">Main сам</text>
+<text x="200" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Быстрее сделать и проверить</text>
+<text x="200" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">в текущей сессии.</text>
+<rect x="382" y="277" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
+<text x="540" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">ОДНА ОБЛАСТЬ</text>
+<text x="540" y="337" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">1 × Sol 6.2 High</text>
+<text x="540" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Один владелец изменения</text>
+<text x="540" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">и проверяемый результат.</text>
+<rect x="722" y="277" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
+<text x="880" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">НЕЗАВИСИМЫЕ ЧАСТИ</text>
+<text x="880" y="337" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">2 × Sol 6.2 High</text>
+<text x="880" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Контракт согласован, пути</text>
+<text x="880" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">записи не пересекаются.</text>
+<path d="M200 411v20H880v-20" stroke="#4e657b" stroke-width="2" fill="none" marker-end="none"/>
+<path d="M540 411V454" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="42" y="455" width="996" height="100" rx="14" fill="#dbf1ed" stroke="none" stroke-width="2"/>
+<text x="540" y="487" text-anchor="middle" font-weight="700" font-size="23" fill="#006d62">Main проверяет итоговый код</text>
+<text x="540" y="515" text-anchor="middle" font-weight="400" font-size="17" fill="#172f49">Тесты, линт, типы и сквозной сценарий. При FAIL — исправить и повторить проверку.</text>
+<text x="540" y="540" text-anchor="middle" font-weight="400" font-size="17" fill="#172f49">При NOT RUN — найти замену или отметить пробел. Оценить оставшийся риск.</text>
+<path d="M200 575H880" stroke="#4e657b" stroke-width="2" fill="none" marker-end="none"/>
+<path d="M200 575V599" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M540 555V599" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M880 575V599" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="42" y="599" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
+<text x="200" y="627" text-anchor="middle" font-weight="700" font-size="15" fill="#6244a2">НИЗКИЙ РИСК</text>
+<text x="200" y="659" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">Main сам</text>
+<text x="200" y="690" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Критерии подтверждены.</text>
+<text x="200" y="714" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Другие агенты не нужны.</text>
+<rect x="382" y="599" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
+<text x="540" y="627" text-anchor="middle" font-weight="700" font-size="15" fill="#6244a2">ЕСТЬ КОНКРЕТНЫЙ ВОПРОС</text>
+<text x="540" y="659" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">Verifier  /  Sol High</text>
+<text x="540" y="690" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Ищет контрпример. Для</text>
+<text x="540" y="714" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">простого поиска — Medium.</text>
+<rect x="722" y="599" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
+<text x="880" y="627" text-anchor="middle" font-weight="700" font-size="15" fill="#6244a2">ВЫСОКАЯ ЦЕНА ОШИБКИ</text>
+<text x="880" y="659" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">Reviewer  /  Astra High</text>
+<text x="880" y="690" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Независимое ревью без</text>
+<text x="880" y="714" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">выводов автора и Main.</text>
+<path d="M200 733v20H880v-20" stroke="#4e657b" stroke-width="2" fill="none" marker-end="none"/>
+<path d="M540 733V777" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="42" y="778" width="996" height="110" rx="14" fill="#172f49" stroke="none" stroke-width="2"/>
+<text x="540" y="816" text-anchor="middle" font-weight="700" font-size="24" fill="#ffffff">Main сверяет критерии с доказательствами</text>
+<text x="540" y="846" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Есть дефект — вернуть владельцу. Есть блокер — оставить задачу открытой.</text>
+<text x="540" y="872" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Приёмка пройдена — записать проверенный результат и обновить план.</text>
+<rect x="42" y="926" width="996" height="172" rx="14" fill="#e9e4fc" stroke="none" stroke-width="2"/>
+<text x="66" y="960" text-anchor="start" font-weight="700" font-size="16" fill="#6244a2">НА ЛЮБОМ ШАГЕ     /     ТОЛЬКО ПРИ ПРОТИВОРЕЧИИ</text>
+<text x="66" y="1000" text-anchor="start" font-weight="700" font-size="25" fill="#172f49">Reviewer  /  Astra 6.3 XHigh на один разбор</text>
+<text x="66" y="1035" text-anchor="start" font-weight="400" font-size="18" fill="#435970">Передать конкурирующие гипотезы и проверенные факты. Получить тест, который</text>
+<text x="66" y="1063" text-anchor="start" font-weight="400" font-size="18" fill="#435970">различает причины. Main проверяет вывод и возвращается к прерванному шагу.</text>
+<text x="42" y="1134" text-anchor="start" font-weight="400" font-size="16" fill="#435970">Если делегирование недоступно, Main отмечает, какая независимая проверка осталась открытой.</text>
+</g></g></svg>

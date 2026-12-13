@@ -30,6 +30,49 @@ require a Git repository in the target folder.
      Relative paths are resolved from `--target`. Absolute paths also work.
    - Add `--context7` to enable the Context7 MCP server.
 
+### Choose Codex models and reasoning effort
+
+Codex and Claude Code share the same [product workflow](WORKFLOW.md).
+Start with GPT-6.3 Astra at high effort in your main session. The installer
+leaves your main model and effort unchanged. Main can finish a small task
+alone. For larger changes it can call one or two implementers, then choose
+a focused check or independent review based on risk.
+
+![Adaptive workflow](workflow.svg)
+
+To configure subagents, include their assignments in the setup request:
+
+```text
+$setup-harness --target "/path/to/project" --agent codex --profile product
+Use GPT-6.2 Sol at medium reasoning effort for the verifier.
+```
+
+For terminal setup, generate the project values file:
+
+```bash
+./init.sh --agent codex --profile product --list-keys > my.values
+```
+
+Fill in project fields and define two implementers with distinct responsibilities.
+The installer supplies these defaults for Codex. You can override each field.
+
+```ini
+CODEX_EXECUTOR_1_MODEL=gpt-6.2-sol
+CODEX_EXECUTOR_1_REASONING_EFFORT=high
+CODEX_EXECUTOR_2_MODEL=gpt-6.2-sol
+CODEX_EXECUTOR_2_REASONING_EFFORT=high
+CODEX_DECIDER_MODEL=gpt-6.3-astra
+CODEX_DECIDER_REASONING_EFFORT=high
+CODEX_VERIFIER_MODEL=gpt-6.2-sol
+CODEX_VERIFIER_REASONING_EFFORT=high
+CODEX_REVIEWER_MODEL=gpt-6.3-astra
+CODEX_REVIEWER_REASONING_EFFORT=high
+```
+
+Install with `./init.sh --target /path/to/project --agent codex --profile product --values my.values`.
+Use the `CODEX_AGENT_` prefix for the single `light` executor. Model and effort are independently optional.
+See the [role field reference](placeholders.md#агенты) for details.
+
 ## Start working
 
 Open the target project in a new session. Give the agent a task or ask it to

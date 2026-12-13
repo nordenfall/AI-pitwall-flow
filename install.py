@@ -25,13 +25,31 @@ CONTEXT7_DEFAULTS = {
     'DOCS_MCP': 'Context7',
 }
 
+PRODUCT_MODELS = {
+    'DECIDER': 'gpt-6.3-astra',
+    'EXECUTOR_1': 'gpt-6.2-sol',
+    'EXECUTOR_2': 'gpt-6.2-sol',
+    'VERIFIER': 'gpt-6.2-sol',
+    'REVIEWER': 'gpt-6.3-astra',
+}
+REVIEW_ROLES = {
+    'VERIFIER': ('MODEL_LOW', 'Проверяет конкретные гипотезы по коду и тестам без правок.'),
+    'REVIEWER': ('MODEL_HIGH', 'Независимо проверяет рискованные изменения или разбирает противоречие без правок.'),
+}
+PRODUCT_DEFAULTS = {
+    f'CODEX_{role}_{setting}': value
+    for role, model in PRODUCT_MODELS.items()
+    for setting, value in (('MODEL', model), ('REASONING_EFFORT', 'high'))
+}
+
 OPTIONAL = {
     'PROXY_COMMAND', 'PROXY_READ_SUBCOMMAND',
     'TEST_DEFAULT_ARGS',
-    *(f'EXECUTOR_{n}_{suffix}' for n in range(1, 4)
+    *(f'EXECUTOR_{n}_{suffix}' for n in (1, 2)
       for suffix in ('EXTRA_STOP_TOPICS', 'BASH_EXTRA')),
-    'CODEX_AGENT_MODEL', 'CODEX_DECIDER_MODEL',
-    *(f'CODEX_EXECUTOR_{n}_MODEL' for n in range(1, 4)),
+    *(f'CODEX_{role}_{setting}'
+      for role in ('AGENT', *PRODUCT_MODELS)
+      for setting in ('MODEL', 'REASONING_EFFORT')),
 }
 ROLE_NAME_KEYS = {'DECIDER': 'DECIDER_AGENT'}
 RESERVED_PROJECT_PATHS = {
@@ -92,9 +110,11 @@ def role_templates(profile):
         yield 'AGENT', executor
         return
     yield 'DECIDER', (roles / 'decider.md').read_text(encoding='utf-8')
-    for number in range(1, 4):
+    for number in (1, 2):
         prefix = f'EXECUTOR_{number}'
         yield prefix, executor.replace('{{EXECUTOR_1_', '{{' + prefix + '_')
+    for prefix in REVIEW_ROLES:
+        yield prefix, (roles / f'{prefix.lower()}.md').read_text(encoding='utf-8')
 
 
 def read_values(path):
@@ -147,11 +167,11 @@ def get_values(keys, saved, explicit, target, values_file, *, literal=False, def
                 if value.strip() or key in OPTIONAL:
                     values[key] = value
                     continue
-        if key in OPTIONAL:
-            values[key] = ''
-            continue
         if key in defaults:
             values[key] = defaults[key]
+            continue
+        if key in OPTIONAL:
+            values[key] = ''
             continue
         if not sys.stdin.isatty():
             raise ValueError(f'нет значения для {key}. Передай его через --values.')
@@ -175,13 +195,19 @@ def quote(value):
 
 def render_role(prefix, body, values, agent, *, context7=False):
     name_key = ROLE_NAME_KEYS.get(prefix, prefix + '_NAME')
-    name = values[name_key]
-    description = values[prefix + '_DESCRIPTION']
+    if prefix in REVIEW_ROLES:
+        name = prefix.lower()
+        tier, description = REVIEW_ROLES[prefix]
+    else:
+        name = values[name_key]
+        description = values[prefix + '_DESCRIPTION']
+        tier = 'MODEL_HIGH' if prefix == 'DECIDER' else prefix + '_MODEL'
     if not AGENT_NAME.fullmatch(name):
         raise ValueError(f'{name_key}: допустимы латинские буквы, цифры, дефис и подчёркивание')
     if agent == 'claude':
-        model = values['MODEL_HIGH' if prefix == 'DECIDER' else prefix + '_MODEL']
-        tools = values['AGENT_TOOLS_READONLY' if prefix == 'DECIDER' else prefix + '_TOOLS']
+        model = values[tier]
+        readonly = prefix == 'DECIDER' or prefix in REVIEW_ROLES
+        tools = values['AGENT_TOOLS_READONLY' if readonly else prefix + '_TOOLS']
         if context7 and prefix != 'AGENT' and 'mcp__context7__*' not in tools:
             # The product roles explicitly use MCP to check library docs.
             tools = f'{tools}, mcp__context7__*'
@@ -195,6 +221,9 @@ def render_role(prefix, body, values, agent, *, context7=False):
     header = f'name = {quote(name)}\ndescription = {quote(description)}\n'
     if model.strip():
         header += f'model = {quote(model)}\n'
+    effort = values[f'CODEX_{prefix}_REASONING_EFFORT'].strip()
+    if effort:
+        header += f'model_reasoning_effort = {quote(effort)}\n'
     instructions = '\n'.join(quote(line)[1:-1] for line in body.split('\n'))
     return f'.codex/agents/{name}.toml', header + f'developer_instructions = """\n{instructions}"""\n'
 
@@ -312,24 +341,33 @@ def install(args, target):
     keys = {key for name, body, _ in templates for key in PLACEHOLDER.findall(name + '\n' + body)}
     for prefix, body in roles:
         keys.update(PLACEHOLDER.findall(body))
-        keys.update((ROLE_NAME_KEYS.get(prefix, prefix + '_NAME'), prefix + '_DESCRIPTION'))
+        if prefix not in REVIEW_ROLES:
+            keys.update((ROLE_NAME_KEYS.get(prefix, prefix + '_NAME'), prefix + '_DESCRIPTION'))
         if 'claude' in agents:
-            keys.update(('MODEL_HIGH', 'AGENT_TOOLS_READONLY') if prefix == 'DECIDER'
-                        else (prefix + '_MODEL', prefix + '_TOOLS'))
+            if prefix in REVIEW_ROLES:
+                keys.update((REVIEW_ROLES[prefix][0], 'AGENT_TOOLS_READONLY'))
+            elif prefix == 'DECIDER':
+                keys.update(('MODEL_HIGH', 'AGENT_TOOLS_READONLY'))
+            else:
+                keys.update((prefix + '_MODEL', prefix + '_TOOLS'))
         if 'codex' in agents:
-            keys.add('CODEX_' + prefix + '_MODEL')
+            keys.update((f'CODEX_{prefix}_MODEL', f'CODEX_{prefix}_REASONING_EFFORT'))
     if args.list_keys:
         for key in sorted(keys):
-            print(f'{key}=')
+            value = saved.get(key, PRODUCT_DEFAULTS[key]) if key in PRODUCT_DEFAULTS else ''
+            print(f'{key}={value}')
         return
 
     values_arg = args.values_json or args.values
     values_file = values_arg.resolve() if values_arg else None
     read_explicit = read_json_values if args.values_json else read_values
     explicit = read_explicit(values_file) if values_file else {}
+    defaults = dict(PRODUCT_DEFAULTS) if profile == 'product' else {}
+    if args.context7:
+        defaults.update(CONTEXT7_DEFAULTS)
     values = get_values(keys, saved, explicit, target, values_file,
                         literal=args.values_json is not None,
-                        defaults=CONTEXT7_DEFAULTS if args.context7 else None)
+                        defaults=defaults)
 
     for key in STATE_FILES[profile]:
         path = values[key]

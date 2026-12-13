@@ -66,14 +66,14 @@ def make_values(folder, agent, profile, **overrides):
     keys = invoke(INIT, '--agent', agent, '--profile', profile, '--list-keys').stdout.splitlines()
     entries = {}
     for entry in keys:
-        key = entry.removesuffix('=')
-        if match := re.fullmatch(r'EXECUTOR_([123])_(NAME|MODEL|TOOLS)', key):
+        key, default = entry.split('=', 1)
+        if match := re.fullmatch(r'EXECUTOR_([12])_(NAME|MODEL|TOOLS)', key):
             number, field = match.groups()
             entries[key] = f'executor-{number}' if field == 'NAME' else VALUES['AGENT_' + field]
         elif key.endswith('_DESCRIPTION'):
             entries[key] = 'Проверка: описание с "кавычками" и #'
         elif key.startswith('CODEX_'):
-            entries[key] = ''
+            entries[key] = default
         else:
             entries[key] = VALUES.get(key, 'Описание для ' + key)
     entries.update(overrides)
@@ -101,6 +101,7 @@ class InstallTest(unittest.TestCase):
         for profile in ('light', 'product'):
             for agent in ('claude', 'codex', 'both'):
                 with self.subTest(profile=profile, agent=agent):
+                    role_count = 1 if profile == 'light' else 5
                     values = make_values(self.base, agent, profile)
                     target = self.base / f'{agent}-{profile}'
                     dry = self.install(target, agent, profile, values, '--dry-run')
@@ -130,6 +131,8 @@ class InstallTest(unittest.TestCase):
                         if workflow.exists():
                             body = workflow.read_text(encoding='utf-8')
                             self.assertIn('TASKS.md', body)
+                            self.assertIn('`verifier`', body)
+                            self.assertIn('`reviewer`', body)
                             self.assertIn('Описание для AGENT_ROUTING_TABLE', body)
                             self.assertNotIn('{{', body)
                     if agent != 'codex':
@@ -138,7 +141,7 @@ class InstallTest(unittest.TestCase):
                         self.assertEqual('PostToolUse' in hook, profile == 'product')
                         self.assertEqual('Stop' in hook, profile == 'product')
                         self.assertEqual(len(list((target / '.claude/agents').glob('*.md'))) - 1,
-                                         1 if profile == 'light' else 4)
+                                         role_count)
                     if agent != 'claude':
                         hook = json.loads((target / '.codex/hooks.json').read_text())['hooks']
                         self.assertEqual('Stop' in hook, profile == 'product')
@@ -146,9 +149,19 @@ class InstallTest(unittest.TestCase):
                                          else ['PreToolUse'])
                         roles = [tomllib.loads(path.read_text()) for path in
                                  (target / '.codex/agents').glob('*.toml')]
-                        self.assertEqual(len(roles), 1 if profile == 'light' else 4)
+                        self.assertEqual(len(roles), role_count)
                         self.assertTrue(all(CONTEXT in role['developer_instructions'] for role in roles))
-                        self.assertTrue(all('model' not in role for role in roles))
+                        if profile == 'product':
+                            models = {r['name']: r['model'] for r in roles}
+                            self.assertEqual(models, {
+                                'architect': 'gpt-6.3-astra', 'reviewer': 'gpt-6.3-astra',
+                                'executor-1': 'gpt-6.2-sol', 'executor-2': 'gpt-6.2-sol',
+                                'verifier': 'gpt-6.2-sol',
+                            })
+                            self.assertTrue(all(r['model_reasoning_effort'] == 'high' for r in roles))
+                        else:
+                            self.assertTrue(all('model' not in role for role in roles))
+                            self.assertTrue(all('model_reasoning_effort' not in role for role in roles))
                     self.assertFalse((target / 'HARNESS.md').exists())
                     self.assertFalse((target / 'templates').exists())
                     self.assertEqual(json.loads(invoke(target / 'scripts/test.sh').stdout), ['-q'])
@@ -157,6 +170,101 @@ class InstallTest(unittest.TestCase):
                     invoke(INIT, '--target', target)
                     self.assertEqual((target / '.claude').exists(), agent in ('claude', 'both'))
                     self.assertEqual((target / '.codex').exists(), agent in ('codex', 'both'))
+
+    def test_codex_role_effort(self):
+        for profile, assignments in (
+            ('light', {'AGENT': ('fixer', 'medium')}),
+            ('product', {'DECIDER': ('architect', 'xhigh'),
+                         'EXECUTOR_1': ('executor-1', 'high'),
+                         'EXECUTOR_2': ('executor-2', 'low'),
+                         'VERIFIER': ('verifier', 'medium'),
+                         'REVIEWER': ('reviewer', 'high')}),
+        ):
+            with self.subTest(profile=profile):
+                settings = {f'CODEX_{role}_REASONING_EFFORT': effort
+                            for role, (_, effort) in assignments.items()}
+                settings.update({f'CODEX_{role}_MODEL': '' for role in assignments})
+                if profile == 'product':
+                    settings['CODEX_REVIEWER_MODEL'] = 'gpt-6.2-sol'
+                values = make_values(self.base, 'codex', profile, **settings)
+                target = self.base / profile
+                self.install(target, 'codex', profile, values)
+                for name, effort in assignments.values():
+                    role = tomllib.loads((target / f'.codex/agents/{name}.toml').read_text())
+                    self.assertEqual(role['model_reasoning_effort'], effort)
+                    self.assertEqual(role.get('model'), 'gpt-6.2-sol' if name == 'reviewer' else None)
+                main_config = tomllib.loads((target / '.codex/config.toml').read_text())
+                self.assertNotIn('model', main_config)
+                self.assertNotIn('model_reasoning_effort', main_config)
+
+    def test_product_routing_and_saved_roles(self):
+        target = self.base / 'product'
+        values = make_values(self.base, 'both', 'product',
+                             CODEX_VERIFIER_REASONING_EFFORT='medium',
+                             CODEX_REVIEWER_MODEL='custom-model')
+        self.install(target, 'both', 'product', values)
+        workflow = (target / '.agents/skills/product-workflow/SKILL.md').read_text()
+        self.assertEqual(workflow, (target / '.claude/skills/product-workflow/SKILL.md').read_text())
+        for term in ('executor-1', 'executor-2', 'verifier', 'reviewer', 'xhigh', 'NOT RUN'):
+            self.assertIn(term, workflow)
+        roles = {p.stem: tomllib.loads(p.read_text()) for p in (target / '.codex/agents').glob('*.toml')}
+        self.assertEqual(roles['verifier']['model_reasoning_effort'], 'medium')
+        self.assertEqual(roles['reviewer']['model'], 'custom-model')
+        self.assertIn('NOT RUN', roles['executor-1']['developer_instructions'])
+        for name, tier in [('verifier', 'sonnet'), ('reviewer', 'opus')]:
+            text = roles[name]['developer_instructions']
+            self.assertIn('только на чтение', text)
+            self.assertNotIn('Право на запись', text)
+            claude = (target / f'.claude/agents/{name}.md').read_text()
+            self.assertIn('tools: Read, Grep, Glob\n', claude)
+            self.assertIn(f'model: "{tier}"', claude)
+        original = (target / '.harness.values').read_bytes()
+        keys = invoke(INIT, '--target', target, '--list-keys').stdout
+        self.assertIn('CODEX_VERIFIER_REASONING_EFFORT=medium', keys)
+        self.assertIn('CODEX_REVIEWER_MODEL=custom-model', keys)
+        self.assertNotIn('сохранён существующий', invoke(INIT, '--target', target).stdout)
+        self.assertEqual(original, (target / '.harness.values').read_bytes())
+
+    def test_product_defaults_and_explicit_inheritance(self):
+        target = self.base / 'defaults'
+        values = make_values(self.base, 'codex', 'product')
+        settings = dict(line.split('=', 1) for line in values.read_text().splitlines()
+                        if not line.startswith('CODEX_'))
+        settings.update(CODEX_DECIDER_MODEL='', CODEX_DECIDER_REASONING_EFFORT='')
+        config = self.base / 'values.json'
+        config.write_text(json.dumps(settings))
+        invoke(INIT, '--target', target, '--agent', 'codex', '--values-json', config)
+        roles = target / '.codex/agents'
+        decider = tomllib.loads((roles / 'architect.toml').read_text())
+        self.assertNotIn('model', decider)
+        self.assertNotIn('model_reasoning_effort', decider)
+        self.assertEqual(tomllib.loads((roles / 'verifier.toml').read_text())['model'], 'gpt-6.2-sol')
+        self.assertNotIn('model', tomllib.loads((target / '.codex/config.toml').read_text()))
+
+    def test_product_example_matches_installer(self):
+        example = (ROOT / 'harness.values.example').read_text().splitlines()
+        entries = [line for line in example if line and not line.startswith('#')]
+        output = invoke(INIT, '--profile', 'product', '--agent', 'both', '--list-keys')
+        self.assertEqual(entries, output.stdout.splitlines())
+
+    def test_product_claude_then_add_codex(self):
+        target = self.base / 'expand'
+        values = make_values(self.base, 'claude', 'product')
+        self.install(target, 'claude', 'product', values)
+        self.install(target, 'codex')
+        self.assertTrue((target / '.claude/agents/verifier.md').exists())
+        reviewer = tomllib.loads((target / '.codex/agents/reviewer.toml').read_text())
+        self.assertEqual(reviewer['model'], 'gpt-6.3-astra')
+        self.assertEqual(reviewer['model_reasoning_effort'], 'high')
+        self.assertIn('HARNESS_AGENT=both', (target / '.harness.values').read_text())
+
+    def test_product_reserved_names(self):
+        target = self.base / 'conflict'
+        values = make_values(self.base, 'codex', 'product', EXECUTOR_1_NAME='verifier')
+        result = self.install(target, 'codex', 'product', values, '--dry-run', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('verifier.toml', result.stderr)
+        self.assertFalse(target.exists())
 
     def test_context7_installs_for_selected_clients(self):
         url = 'https://mcp.context7.com/mcp'
