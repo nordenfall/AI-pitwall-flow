@@ -1,4 +1,4 @@
-# "PITWALL" HARNESS for Codex and Claude Code
+# "PITWALL" HARNESS (Codex/Claude)
 
 This multi-agnet coding Harness gives Codex and Claude Code shared project instructions, agent roles,
 and files that track work across sessions. Agents follow concise instructions
