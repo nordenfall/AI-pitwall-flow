@@ -12,8 +12,8 @@ directed otherwise. Ignore the language of commands, examples and source documen
 ## Parse the request
 
 ```text
-$setup-harness --target "/path/to/my project" --agent codex --profile light
-/setup-harness --target "/path/to/my project" --agent both --profile product --context7 --product-doc "docs/Product Brief.md"
+$setup-harness --target "/path/to/my project" --agent codex
+/setup-harness --target "/path/to/my project" --agent both --context7 --product-doc "docs/Product Brief.md"
 ```
 
 Read flags in any order from the Codex message or Claude Code arguments.
@@ -23,7 +23,6 @@ Pass paths as single arguments. Never execute user input as shell code.
 
 - `--target` or path in prose must identify a separate project. Ask if missing.
 - `--agent` selects codex, claude or both for installation.
-- `--profile` selects light (one task) or product (epics).
 - `--context7` takes no value. Forward to all installer invocations when requested.
 - `--product-doc` is skill-only. Resolve relative paths against the target.
   Absolute paths work too. Use the specified source instead of discovery.
@@ -33,7 +32,10 @@ Pass paths as single arguments. Never execute user input as shell code.
 
 1. Inspect project rules, README, manifests, scripts, CI, client configs and state.
    Identify purpose, stack and actual test/lint commands. Use only relevant
-   `.harness.values` fields privately. Never print the file.
+   `.harness.values` fields privately. Never print the file. For an older
+   single-plan installation, follow the migration guide in `CUSTOMIZE.md`.
+   Preserve original records and local settings. Never bypass the installer
+   guard by deleting metadata.
 2. Find product sources before asking for goals. Unless explicitly selected,
    search the target including root, docs/, specs/, requirements/ and product/.
    Match names case-insensitively (PRD, product brief/spec, requirements, scope,
@@ -45,12 +47,12 @@ Pass paths as single arguments. Never execute user input as shell code.
    testable criteria and section references. Ask which source governs only for
    unresolved conflicts between equally relevant sources.
 4. Suggest commands and roles based on evidence. Bundle essential gaps in one
-   question, including unspecified client/profile and, for empty projects, goal,
+   question, including unspecified client and, for empty projects, goal,
    stack and checks as needed. Wait for required answers. Otherwise proceed.
 
 ## Configure
 
-Run `./init.sh --target <path> --profile <profile> --agent <client> --list-keys`.
+Run `./init.sh --target <path> --agent <client> --list-keys`.
 Use the same choices throughout. Consult `placeholders.md`. Keep existing paths,
 state formats and headings. Use documented defaults where missing.
 
@@ -61,7 +63,7 @@ state formats and headings. Use documented defaults where missing.
   explicitly sets a report language. Never pin the setup language for later work.
 - Use actual test wrappers. If a check is missing, confirm the gap and supply
   a command that explains it and exits nonzero.
-- For product define a decider and two implementers with distinct scopes.
+- Define a decider and two implementers with distinct scopes.
   Reserve read-only roles `verifier` for focused risks and `reviewer` for independent
   review or expert analysis. Include both in routing.
 - Claude supports `inherit`. Map requested Codex role settings independently to
@@ -83,15 +85,14 @@ state formats and headings. Use documented defaults where missing.
    JSON and provide its path and the exact terminal command.
 3. Verify selected instructions, state files and any requested Context7 entries.
    Only in newly created project records, localize the template prose, headings,
-   field labels and examples to the conversation language. Include empty archives.
+   field labels and examples to the conversation language. Leave archives absent
+   until the first entry.
    Preserve the exact configured section headings, paths, IDs, status tokens,
    date formats and Markdown structure. Use the actual output paths.
-   - Product — populate goals and acceptance criteria in `GOAL_FILE`, cite
-     sources and run `python3 scripts/check_harness_indexes.py` in the target.
-   - Light — add the chosen task's goal, criteria and source before the checklist
-     in `PLAN_FILE`. Clarify scope before installation if only a whole-product
-     document exists and no task was chosen.
-   - Preserve existing goals/plans and propose additions in chat. Cite project
-     sources by relative path and external sources by file name and section.
-4. Report profile, clients, commands, source and destination. For Codex product
-   recommend Astra 6.3 high for Main. Remove the temporary JSON on success.
+   Populate a new `GOAL_FILE` with goals, acceptance criteria and sources. For a
+   single task, use the requested outcome and checks. Preserve existing plans
+   and goals and propose additions in chat. Cite project sources by relative
+   path and external sources by file name and section. Run
+   `python3 scripts/check_harness_indexes.py` in the target.
+4. Report clients, commands, source and destination. For Codex recommend
+   Astra 6.3 high for Main. Remove the temporary JSON on success.

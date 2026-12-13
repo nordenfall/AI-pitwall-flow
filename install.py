@@ -24,7 +24,7 @@ CONTEXT7_DEFAULTS = {
     'DOCS_MCP': 'Context7',
 }
 
-PRODUCT_MODELS = {
+CODEX_MODELS = {
     'DECIDER': 'gpt-6.3-astra',
     'EXECUTOR_1': 'gpt-6.2-sol',
     'EXECUTOR_2': 'gpt-6.2-sol',
@@ -35,9 +35,9 @@ REVIEW_ROLES = {
     'VERIFIER': ('MODEL_LOW', 'Verify a specific risk against code and tests without edits.'),
     'REVIEWER': ('MODEL_HIGH', 'Independently review high-risk changes or analyze conflicting evidence without edits.'),
 }
-PRODUCT_DEFAULTS = {
+CODEX_DEFAULTS = {
     f'CODEX_{role}_{setting}': value
-    for role, model in PRODUCT_MODELS.items()
+    for role, model in CODEX_MODELS.items()
     for setting, value in (('MODEL', model), ('REASONING_EFFORT', 'high'))
 }
 
@@ -46,65 +46,48 @@ OPTIONAL = {
     'TEST_DEFAULT_ARGS', 'REPORT_LANG',
     *(f'EXECUTOR_{n}_{suffix}' for n in (1, 2)
       for suffix in ('EXTRA_STOP_TOPICS', 'BASH_EXTRA')),
-    *(f'CODEX_{role}_{setting}'
-      for role in ('AGENT', *PRODUCT_MODELS)
-      for setting in ('MODEL', 'REASONING_EFFORT')),
+    *CODEX_DEFAULTS,
 }
 ROLE_NAME_KEYS = {'DECIDER': 'DECIDER_AGENT'}
 RESERVED_PROJECT_PATHS = {
     '.harness.values', '.harness-values', '.codex', '.claude', '.agents',
     'AGENTS.md', 'CLAUDE.md', '.mcp.json',
 }
-COMMON_FILES = ('scripts/test.sh', 'scripts/lint.sh', 'scripts/harness_bash_guard.py')
-ADD_SUBAGENT_SKILL = 'skills/add-subagent/SKILL.md'
-PRODUCT_WORKFLOW_SKILL = 'skills/product-workflow/SKILL.md'
-STATE_FILES = {
-    'light': ('PLAN_FILE', 'DECISIONS_FILE'),
-    'product': (
-        'GOAL_FILE', 'TASKS_FILE', 'PROGRESS_FILE', 'DECISIONS_FILE',
-        'TASKS_ARCHIVE_FILE', 'PROGRESS_ARCHIVE_FILE', 'DECISIONS_ARCHIVE_FILE',
-    ),
+PROJECT_FILES = (
+    'AGENTS.md', 'scripts/test.sh', 'scripts/lint.sh',
+    'scripts/harness_bash_guard.py', 'scripts/check_harness_indexes.py',
+)
+CLIENT_FILES = {
+    'claude': ('CLAUDE.md', '.mcp.json', '.claude/hooks/read_guard.py',
+               '.claude/settings.json', '.claude/agents/README.md'),
+    'codex': ('.codex/config.toml', '.codex/hooks.json'),
 }
+STATE_FILES = ('GOAL_FILE', 'TASKS_FILE', 'PROGRESS_FILE', 'DECISIONS_FILE')
+ARCHIVE_FILES = ('TASKS_ARCHIVE_FILE', 'PROGRESS_ARCHIVE_FILE', 'DECISIONS_ARCHIVE_FILE')
 STATE_FORMAT_KEYS = {
     'ACTIVE_SECTION', 'INDEX_SECTION', 'PITFALLS_SECTION',
-    'PITFALLS_FULL_SECTION', 'LOG_SECTION', 'DECISION_PREFIX', 'QUESTION_PREFIX',
+    'PITFALLS_FULL_SECTION', 'DECISION_PREFIX', 'QUESTION_PREFIX',
 }
 
 
-def project_templates(profile, agents):
-    for path in COMMON_FILES:
-        yield path, TEMPLATES / 'common' / path
-    project = TEMPLATES / 'profiles' / profile / 'project'
-    yield 'AGENTS.md', project / 'AGENTS.md'
-    for key in STATE_FILES[profile]:
+def project_templates(agents):
+    for path in PROJECT_FILES:
+        yield path, TEMPLATES / 'project' / path
+    for key in STATE_FILES:
         path = '{{' + key + '}}'
-        yield path, project / path
-    if profile == 'product':
-        path = 'scripts/check_harness_indexes.py'
-        yield path, project / path
-        for client in agents:
-            directory = '.claude' if client == 'claude' else '.agents'
-            yield f'{directory}/{PRODUCT_WORKFLOW_SKILL}', project.parent / PRODUCT_WORKFLOW_SKILL
-    if 'claude' in agents:
-        claude = TEMPLATES / 'agents/claude'
-        yield f'.claude/{ADD_SUBAGENT_SKILL}', TEMPLATES / 'common' / ADD_SUBAGENT_SKILL
-        for path in ('.mcp.json', '.claude/hooks/read_guard.py'):
-            yield path, claude / 'common' / path
-        for path in ('CLAUDE.md', '.claude/settings.json', '.claude/agents/README.md'):
-            yield path, claude / profile / path
-    if 'codex' in agents:
-        codex = TEMPLATES / 'agents/codex'
-        yield f'.agents/{ADD_SUBAGENT_SKILL}', TEMPLATES / 'common' / ADD_SUBAGENT_SKILL
-        yield '.codex/config.toml', codex / 'common/.codex/config.toml'
-        yield '.codex/hooks.json', codex / profile / '.codex/hooks.json'
+        yield path, TEMPLATES / 'project' / path
+    for client in agents:
+        directory = '.claude' if client == 'claude' else '.agents'
+        for skill in ('add-subagent', 'product-workflow'):
+            path = f'skills/{skill}/SKILL.md'
+            yield f'{directory}/{path}', TEMPLATES / path
+        for path in CLIENT_FILES[client]:
+            yield path, TEMPLATES / 'agents' / client / path
 
 
-def role_templates(profile):
-    roles = TEMPLATES / 'profiles' / profile / 'roles'
+def role_templates():
+    roles = TEMPLATES / 'roles'
     executor = (roles / 'executor.md').read_text(encoding='utf-8')
-    if profile == 'light':
-        yield 'AGENT', executor
-        return
     yield 'DECIDER', (roles / 'decider.md').read_text(encoding='utf-8')
     for number in (1, 2):
         prefix = f'EXECUTOR_{number}'
@@ -204,8 +187,7 @@ def render_role(prefix, body, values, agent, *, context7=False):
         model = values[tier]
         readonly = prefix == 'DECIDER' or prefix in REVIEW_ROLES
         tools = values['AGENT_TOOLS_READONLY' if readonly else prefix + '_TOOLS']
-        if context7 and prefix != 'AGENT' and 'mcp__context7__*' not in tools:
-            # The product roles explicitly use MCP to check library docs.
+        if context7 and 'mcp__context7__*' not in tools:
             tools = f'{tools}, mcp__context7__*'
         # A JSON string is also a YAML double-quoted scalar.
         front_matter = (
@@ -317,23 +299,21 @@ def install_lock(target, dry_run):
 def install(args, target):
     saved_path = checked_path(target, '.harness.values') if target is not None else None
     saved = read_values(saved_path) if saved_path is not None and saved_path.exists() else {}
-    legacy_profile = 'light' if 'PLAN_FILE' in saved else 'product' if 'TASKS_FILE' in saved else None
-    installed_profile = saved.get('HARNESS_PROFILE', legacy_profile)
-    profile = args.profile or installed_profile or 'product'
-    if profile not in STATE_FILES:
-        raise ValueError(f'неизвестный сохранённый профиль: {profile}')
-    if installed_profile and installed_profile != profile:
-        raise ValueError(f'проект использует профиль {installed_profile}. '
-                         'Перенеси данные в новый формат вручную перед сменой профиля.')
-    saved_clients = saved.get('HARNESS_AGENT', 'claude' if legacy_profile else '')
+    # Old single-plan projects need a manual migration before installing new rules.
+    if 'PLAN_FILE' in saved or saved.get('HARNESS_PROFILE') == 'light':
+        raise ValueError('Обнаружен старый единый план. Перенеси записи по CUSTOMIZE.md '
+                         'перед установкой. Файлы не изменены.')
+    if saved.get('HARNESS_PROFILE') not in (None, 'product'):
+        raise ValueError('Неизвестный формат .harness.values. Проверь настройки проекта.')
+    saved_clients = saved.get('HARNESS_AGENT', 'claude' if 'TASKS_FILE' in saved else '')
     if saved_clients and saved_clients not in (*CLIENTS, 'both'):
         raise ValueError(f'неизвестный сохранённый клиент: {saved_clients}')
     selected = args.agent or saved_clients or 'claude'
     agents = CLIENTS if selected == 'both' else (selected,)
 
     templates = [(name, source.read_text(encoding='utf-8'), stat.S_IMODE(source.stat().st_mode))
-                 for name, source in project_templates(profile, agents)]
-    roles = list(role_templates(profile))
+                 for name, source in project_templates(agents)]
+    roles = list(role_templates())
     keys = {key for name, body, _ in templates for key in PLACEHOLDER.findall(name + '\n' + body)}
     for prefix, body in roles:
         keys.update(PLACEHOLDER.findall(body))
@@ -350,7 +330,7 @@ def install(args, target):
             keys.update((f'CODEX_{prefix}_MODEL', f'CODEX_{prefix}_REASONING_EFFORT'))
     if args.list_keys:
         for key in sorted(keys):
-            value = saved.get(key, PRODUCT_DEFAULTS[key]) if key in PRODUCT_DEFAULTS else ''
+            value = saved.get(key, CODEX_DEFAULTS[key]) if key in CODEX_DEFAULTS else ''
             print(f'{key}={value}')
         return
 
@@ -358,18 +338,18 @@ def install(args, target):
     values_file = values_arg.resolve() if values_arg else None
     read_explicit = read_json_values if args.values_json else read_values
     explicit = read_explicit(values_file) if values_file else {}
-    defaults = dict(PRODUCT_DEFAULTS) if profile == 'product' else {}
+    defaults = CODEX_DEFAULTS.copy()
     if args.context7:
         defaults.update(CONTEXT7_DEFAULTS)
     values = get_values(keys, saved, explicit, target, values_file,
                         literal=args.values_json is not None,
                         defaults=defaults)
 
-    for key in STATE_FILES[profile]:
+    for key in STATE_FILES + ARCHIVE_FILES:
         path = values[key]
         if path.split('/', 1)[0] in RESERVED_PROJECT_PATHS:
             raise ValueError(f'{key}: путь зарезервирован для настроек HARNESS или клиента')
-    for key in sorted(set(STATE_FILES[profile]) | (STATE_FORMAT_KEYS & values.keys())):
+    for key in sorted(set(STATE_FILES + ARCHIVE_FILES) | (STATE_FORMAT_KEYS & values.keys())):
         if key not in saved or not saved[key]:
             continue
         try:
@@ -391,7 +371,7 @@ def install(args, target):
         return PLACEHOLDER.sub(replace, text)
 
     if re.search(r'\$\{RUNNER_ARGS\}|\$RUNNER_ARGS\b', values['TEST_INVOCATION']):
-        legacy_script = TEMPLATES / 'common/legacy-test.sh'
+        legacy_script = TEMPLATES / 'legacy-test.sh'
         templates = [
             (name, legacy_script.read_text(encoding='utf-8') if name == 'scripts/test.sh' else body, mode)
             for name, body, mode in templates
@@ -420,8 +400,15 @@ def install(args, target):
         elif name.endswith('.py') and name.startswith(('scripts/', '.claude/')):
             compile(body, name, 'exec')
         files[path] = (body.encode('utf-8'), mode)
-    for path in files:
-        if files.keys() & set(path.parents):
+    # Reserve future archives without creating empty files or directories.
+    destinations = set(files)
+    for key in ARCHIVE_FILES:
+        path = checked_path(target, values[key])
+        if path in destinations:
+            raise ValueError(f'{key}: путь уже занят: {values[key]}')
+        destinations.add(path)
+    for path in destinations:
+        if destinations.intersection(path.parents):
             raise ValueError(f'{path.relative_to(target)}: родительский каталог совпадает с файлом шаблона')
 
     mcp_updates = {}
@@ -439,7 +426,7 @@ def install(args, target):
             files[path] = (content, mode)
 
     entries = saved.copy()
-    entries['HARNESS_PROFILE'] = profile
+    entries.pop('HARNESS_PROFILE', None)
     entries['HARNESS_AGENT'] = 'both' if saved_clients and saved_clients != selected else selected
     value_files = {}
     for key, value in values.items():
@@ -456,14 +443,14 @@ def install(args, target):
         for path, content in value_files.items():
             if not path.exists():
                 atomic_write(path, content, 0o600)
-        # Reserve the profile before copying templates. A retry uses the same
+        # Save settings before copying templates. A retry uses the same
         # paths and can fill in any files missing after an interrupted install.
         metadata = '# Значения подстановки, записаны init.sh\n'
         metadata += ''.join(f'{key}={value}\n' for key, value in sorted(entries.items()))
         atomic_write(saved_path, metadata.encode('utf-8'), 0o600, replace=True)
 
     prefix = '[dry-run] ' if args.dry_run else ''
-    print(f'{prefix}Профиль {profile}, клиенты: {", ".join(agents)}')
+    print(f'{prefix}Клиенты: {", ".join(agents)}')
     for path, (content, mode) in sorted(files.items()):
         if path in mcp_updates and content != mcp_updates[path]:
             action = 'будет добавлен Context7' if args.dry_run else 'добавлен Context7'
@@ -488,8 +475,6 @@ def main():
                         help='интеграция (для нового проекта по умолчанию claude)')
     parser.add_argument('--context7', action='store_true',
                         help='подключить проектный MCP Context7 для выбранных клиентов')
-    parser.add_argument('--profile', choices=tuple(STATE_FILES),
-                        help='профиль работы (для нового проекта по умолчанию product)')
     values_options = parser.add_mutually_exclusive_group()
     values_options.add_argument('--values', type=Path, help='файл KEY=значение')
     values_options.add_argument('--values-json', type=Path, help='JSON-объект со строковыми значениями')

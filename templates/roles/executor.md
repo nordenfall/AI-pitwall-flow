@@ -36,6 +36,13 @@ via {{DOCS_MCP}}. Mark uncertainty as unverified. Never guess or install blindly
 
 {{EXECUTOR_1_DUTIES}}
 
+Reuse Main's baseline. If missing, run `./scripts/test.sh` before edits
+when permitted and report the result. For uncovered behavior, write a failing
+test first within your write scope. Fix the implementation without weakening
+tests. Investigate a suspect test separately and report the evidence to Main.
+Propose unapproved dependencies, public signature changes and external contract
+changes to Main. Apply them only when explicitly authorized in the assignment.
+
 ## Boundaries
 
 Act without asking within scope. Do not delegate.

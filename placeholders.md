@@ -1,7 +1,7 @@
 # Плейсхолдеры
 
 Каждый плейсхолдер вида `{{ИМЯ}}` подставляется скриптом `init.sh` — в
-содержимом файлов и в именах файлов. Список полей для выбранной комбинации печатает `init.sh --list-keys`.
+содержимом файлов и в именах файлов. Список полей для выбранного клиента печатает `init.sh --list-keys`.
 Пустое значение допустимо там, где это указано в таблицах.
 
 Правила для агентов, описания ролей и условия делегирования пиши кратко
@@ -25,13 +25,13 @@
 | `PROJECT_NAME` | имя репозитория, строка | `acme-billing` | `acme-portal` |
 | `PROJECT_CONTEXT` | блок: что за продукт и из чего состоит. Идёт в промпт каждого агента | абзац о продукте | абзац о продукте |
 | `PROD_ENVIRONMENT` | блок: описание контура, куда попадает правка. Нет живого контура — написать это явно | «Контур живой: боевой стенд под TLS, настоящие данные.» | то же |
-| `GOAL_FILE` | путь к файлу целей и критериев приёмки профиля product | `docs/goal.md` | `docs/goal.md` |
+| `GOAL_FILE` | путь к файлу целей и критериев приёмки | `docs/goal.md` | `docs/goal.md` |
 | `STACK` | строка: стек одной строкой для шапки `AGENTS.md` | `Python · Django · SQLite` | `Node · Fastify · MySQL` |
 | `STACK_DECISION_ID` | номер решения, зафиксировавшего стек | `TECH-1` | `ADR-1` |
 
 ## Файлы состояния
 
-Имена этих файлов подставляются и в текст, и в имена самих шаблонов.
+Задай пути ко всем файлам. Архивы Main создаёт при первой записи.
 
 | Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
 |---|---|---|---|
@@ -41,14 +41,12 @@
 | `PROGRESS_ARCHIVE_FILE` | архив лога и полные разборы граблей | `PROGRESS-archive.md` | `PROGRESS-archive.md` |
 | `DECISIONS_FILE` | решения | `DECISIONS.md` | `DECISIONS.md` |
 | `DECISIONS_ARCHIVE_FILE` | архив решений; путь может содержать каталог | `docs/decisions-archive.md` | `docs/decisions-archive.md` |
-| `PLAN_FILE` | план и журнал в одном файле профиля light | `PLAN.md` | `PLAN.md` |
 | `DOCS_DIR` | каталог документации, агентам только на чтение | `docs` | `docs` |
 
 ## Разделы и маркеры
 
 | Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
 |---|---|---|---|
-| `LOG_SECTION` | заголовок журнала фактов профиля light | `## Лог` | `## Log` |
 | `ACTIVE_SECTION` | заголовок раздела активной работы в плане | `## Active` | `## Active` |
 | `INDEX_SECTION` | заголовок индекса решений | `## Индекс` | `## Index` |
 | `PITFALLS_SECTION` | заголовок раздела граблей в логе | `## Грабли` | `## Pitfalls` |
@@ -74,8 +72,6 @@
 
 | Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
 |---|---|---|---|
-| `TEST_COMMAND` | единственная разрешённая форма прогона тестов | `./scripts/test.sh` | `./scripts/test.sh` |
-| `LINT_COMMAND` | единственная разрешённая форма прогона линтеров | `./scripts/lint.sh` | `./scripts/lint.sh` |
 | `TEST_INVOCATION` | код: вызов прогонщика с аргументами через `"$@"`, без пайпа | `uv run pytest "$@"` | `pnpm vitest run "$@"` |
 | `TEST_DEFAULT_ARGS` | аргументы прогонщика без параметров, можно оставить пустым | `-q` | `--reporter=dot` |
 | `LINT_CHECK_INVOCATION` | код: проверка без правки | `uv run ruff check .` | `pnpm lint` |
@@ -92,24 +88,20 @@ Claude Code читаются при `--agent claude` или `--agent both`. Дл
 команд в промптах Codex действуют как инструкции агенту. Разрешения
 инструментов определяются настройками сессии Codex.
 
-В `product` есть два исполнителя (N = 1 или 2).
+В проекте два исполнителя (N = 1 или 2).
 Имена `verifier` и `reviewer` заняты отдельными ролями. Укажи их
 в таблицах маршрутизации и полномочий. Обе роли только проверяют. В Claude
 они используют `AGENT_TOOLS_READONLY` и соответственно `MODEL_LOW` и `MODEL_HIGH`.
-В Codex `--list-keys` для `product` включает [значения по умолчанию](WORKFLOW.md).
+В Codex `--list-keys` включает [значения по умолчанию](WORKFLOW.md).
 Пропущенный параметр берётся из сохранённых значений или из этих настроек.
 Явно пустой параметр не записывается в TOML роли.
 
 | Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
 |---|---|---|---|
-| `AGENT_NAME`, `AGENT_DESCRIPTION`, `AGENT_ROLE_LINE` | имя, описание и первая строка промпта единственного исполнителя профиля light | `fixer`, `Fix failing code against tests.`, `Fix code within the assigned scope.` | то же |
-| `AGENT_MODEL`, `AGENT_TOOLS` | модель и список инструментов исполнителя light в Claude Code | `sonnet`, `Write, Read, Edit, Grep, Glob, Bash` | то же |
-| `CODEX_AGENT_MODEL` | модель исполнителя light в Codex, можно оставить пустым | пусто | пусто |
-| `CODEX_DECIDER_MODEL`, `CODEX_EXECUTOR_N_MODEL` | модели решающего и исполнителей product в Codex, можно оставить пустыми | пусто | пусто |
+| `CODEX_DECIDER_MODEL`, `CODEX_EXECUTOR_N_MODEL` | модели решающего и исполнителей в Codex, можно оставить пустыми | пусто | пусто |
 | `CODEX_VERIFIER_MODEL`, `CODEX_REVIEWER_MODEL` | модели для направленной проверки и независимого ревью | `gpt-6.2-sol`, `gpt-6.3-astra` | то же |
 | `CODEX_VERIFIER_REASONING_EFFORT`, `CODEX_REVIEWER_REASONING_EFFORT` | effort этих ролей | `high`, `high` | то же |
-| `CODEX_AGENT_REASONING_EFFORT` | effort исполнителя light в Codex | `high` | пусто |
-| `CODEX_DECIDER_REASONING_EFFORT`, `CODEX_EXECUTOR_N_REASONING_EFFORT` | effort решающего или исполнителя product. Выбирай уровень, доступный модели в клиенте Codex | `high` | пусто |
+| `CODEX_DECIDER_REASONING_EFFORT`, `CODEX_EXECUTOR_N_REASONING_EFFORT` | effort решающего или исполнителя. Выбирай уровень, доступный модели в клиенте Codex | `high` | пусто |
 | `MODEL_HIGH` | модель туда, где ошибка размножается и всплывает поздно | `opus` | `opus` |
 | `MODEL_LOW` | модель туда, где работа механическая | `sonnet` | `sonnet` |
 | `AGENT_TOOLS_READONLY` | набор инструментов решающего агента | `Read, Grep, Glob, WebSearch` | то же |

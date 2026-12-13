@@ -18,7 +18,8 @@ Keep the default dynamic. Main passes the current language on each assignment.
    Default to inherited model. Ask once for missing details only.
 3. Check both filenames and `name` fields for collisions. Suggest another name
    on conflict. When porting a role, read the original and add only the missing
-   definition. Match name, purpose and output across clients. Put the trigger
+   definition. Copy the Indexed records rule from `AGENTS.md` into each new
+   prompt. Match name, purpose and output across clients. Put the trigger
    in `description`.
 4. Use the formats below. For read-only Claude roles start with `Read, Grep, Glob`.
    Add tools only as needed. In Codex specify write limits in `developer_instructions`.

@@ -130,7 +130,9 @@ def main():
     errors = []
     check_decisions(root, errors)
     index = pitfall_dates(root, PROGRESS_FILE, PITFALLS_SECTION, errors)
-    archive = pitfall_dates(root, PROGRESS_ARCHIVE_FILE, PITFALLS_FULL_SECTION, errors)
+    archive = Counter()
+    if index or (root / PROGRESS_ARCHIVE_FILE).exists():
+        archive = pitfall_dates(root, PROGRESS_ARCHIVE_FILE, PITFALLS_FULL_SECTION, errors)
     if index is not None and archive is not None:
         for day in sorted(index.keys() | archive.keys()):
             if index[day] != archive[day]:

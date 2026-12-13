@@ -18,28 +18,39 @@ project hooks, the target directory must be a Git repository.
 2. Run the first command in Codex chat or the second in Claude Code.
 
    ```text
-   $setup-harness --target "/path/to/project" --agent both --profile product
-   /setup-harness --target "/path/to/project" --agent both --profile product
+   $setup-harness --target "/path/to/project" --agent both
+   /setup-harness --target "/path/to/project" --agent both
    ```
 
-   To install for one client, replace `both` with `codex` or `claude`. Choose
-   `light` for a single task with a checklist or `product` for ongoing work
-   with epics, progress tracking, and a decision log.
+   To install for one client, replace `both` with `codex` or `claude`.
 
-3. Review the goals and acceptance criteria. The setup skill looks for a PRD
-   or product specification, then falls back to relevant README sections.
-   It records the results in a new goals file for `product` or a new plan for `light`.
+3. Review the goals and acceptance criteria in the new goals file. Setup uses
+   the task you describe, a product specification, or relevant README sections.
+   You can start with one fix and add larger tasks later.
 
    - Use `--product-doc "docs/Product Brief.md"` to select a source. Paths
      can be absolute or relative to `--target`.
    - Add `--context7` to enable the Context7 MCP server.
 
-## How Main delegates work
+## How Main handles a task
 
-In the [product workflow](WORKFLOW.md), the main agent (Main) handles small
-changes directly. For larger tasks, Main can assign one or two implementers.
-After running checks, Main assesses the remaining risk and decides whether
-to accept the change, request a focused check, or ask for an independent review.
+Main chooses how much planning and delegation the task needs. The same
+[workflow](WORKFLOW.md) applies to both clients.
+
+| Task | What Main does |
+| --- | --- |
+| Small, self-contained fix | Edits the code directly, checks the result and logs it without creating an epic. |
+| Larger feature | Defines expected behavior, asks the decider about open technology choices, then plans contracts and checks. |
+| Independent components | Assigns one or two implementers. Parallel work requires an agreed contract and separate files. |
+
+For code changes, Main runs the tests before editing and shares that baseline
+with implementers. For behavior without coverage, start with a failing test.
+Run the full `./scripts/test.sh` without arguments, then `./scripts/lint.sh`
+before accepting the change. For documentation alone, verify content and links.
+
+Review depends on remaining risk, even when Main wrote the code. Main can
+accept a verified local fix, ask the verifier a focused question, or request
+independent review for changes such as permission checks or data migrations.
 
 ![How Main plans work, selects implementers, and chooses a review based on risk](workflow.svg)
 
@@ -50,19 +61,19 @@ The installer preserves your selection. You can specify subagent settings
 in the setup request.
 
 ```text
-$setup-harness --target "/path/to/project" --agent codex --profile product
+$setup-harness --target "/path/to/project" --agent codex
 Use GPT-6.2 Sol with medium reasoning effort for the verifier.
 ```
 
 For terminal setup, generate a values file.
 
 ```bash
-./init.sh --agent codex --profile product --list-keys > my.values
+./init.sh --agent codex --list-keys > my.values
 ```
 
 Fill in the project details and give the two implementers distinct responsibilities.
 You can set the model and reasoning effort independently for each role.
-The `product` profile uses these defaults.
+The installer provides these defaults.
 
 ```ini
 CODEX_EXECUTOR_1_MODEL=gpt-6.2-sol
@@ -77,13 +88,12 @@ CODEX_REVIEWER_MODEL=gpt-6.3-astra
 CODEX_REVIEWER_REASONING_EFFORT=high
 ```
 
-For the single `light` executor, use the `CODEX_AGENT_` prefix.
 See the [role settings reference](placeholders.md#%D0%B0%D0%B3%D0%B5%D0%BD%D1%82%D1%8B) for details.
 
 Once you've filled in `my.values`, run the installer.
 
 ```bash
-./init.sh --target /path/to/project --agent codex --profile product --values my.values
+./init.sh --target /path/to/project --agent codex --values my.values
 ```
 
 ## Start working
@@ -92,8 +102,19 @@ Open the target project in a new session. Give the agent a task or ask it to
 resume the item marked `[>]`. To run hooks in Codex, trust the project and
 approve its hooks.
 
-Setup preserves existing instructions and plans. If the project already has
-an `AGENTS.md` or `CLAUDE.md` file, merge the relevant HARNESS instructions
-into it manually.
+Goals, tasks, progress and decisions live in four shared files. Main creates
+archives on the first entry. Agents search decision and pitfall indexes before
+reading matching records.
+
+## Existing installations
+
+Remove the old profile flag from saved commands. Projects with separate task
+and progress files can reuse their saved settings. For older projects with
+one combined plan, follow the [migration guide](CUSTOMIZE.md#миграция-единого-плана)
+before running the installer.
+
+Setup preserves existing instructions, hooks, role definitions and plans.
+To adopt the new rules, [merge the updated instructions](CUSTOMIZE.md#обновление-инструкций)
+with your local changes.
 
 [Installation and commands](HARNESS.md) · [Project setup](CUSTOMIZE.md)

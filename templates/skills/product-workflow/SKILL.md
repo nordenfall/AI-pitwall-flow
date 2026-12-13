@@ -10,6 +10,15 @@ explicitly overridden. Pass that language to each agent. Adapt reports and draft
 before recording them. Preserve existing labels and history, including moved
 archive entries. Identify sections by purpose in the file's own language.
 
+## Start work
+
+For a small standalone change with clear acceptance criteria, skip epic
+planning. Main implements it directly and follows the same risk-based review.
+For new code work, record the pre-edit test command and result in
+`{{PROGRESS_FILE}}` once. Use the epic section or general updates for standalone
+changes. Split relevant failures into subtasks by cause when planning an epic.
+Share the baseline with each implementer. Avoid duplicate runs on unchanged code.
+
 ## Plan the epic
 
 When taking an epic from the backlog in `{{TASKS_FILE}}`, read the plan header
@@ -60,7 +69,8 @@ checks yourself and disclose any missing independent review.
 
 ## Check and accept
 
-Integrate changes. Check relevant tests, lint, types and the integration scenario.
+Integrate changes. For code, run the full `./scripts/test.sh` without arguments,
+then `./scripts/lint.sh`. Check applicable types and integration scenarios.
 Reuse evidence only for unchanged code and conditions. Address FAIL before
 review. For NOT RUN identify why, run an alternative or document the gap.
 
@@ -92,6 +102,12 @@ reason in `{{PROGRESS_FILE}}`.
 
 ## Close and maintain records
 
+- Create each archive only when writing its first entry. Keep existing records.
+  Use a descriptive title in the conversation language. When creating
+  `{{PROGRESS_ARCHIVE_FILE}}`, include the exact heading `{{PITFALLS_FULL_SECTION}}`
+  once, even if the first entry is a closed epic. Give each epic its own
+  level-two heading. Store full decisions in `{{DECISIONS_ARCHIVE_FILE}}`
+  before shortening them, preserving their IDs.
 - Follow plan and progress headers. Move the expanded epic to `{{TASKS_ARCHIVE_FILE}}`.
   Record the outcome in the backlog and pending manual checks in their section.
   Retain the previous epic in progress. Move older closed sections to
