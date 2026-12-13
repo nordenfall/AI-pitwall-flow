@@ -1,15 +1,16 @@
 # Progress
 
-Append one verified fact per line at the end of its section. Preserve earlier
-entries. Keep plans in `{{TASKS_FILE}}` and rationale in `{{DECISIONS_FILE}}`.
+Append one entry per outcome in its section. Preserve earlier entries.
+Keep plans in `{{TASKS_FILE}}` and rationale in `{{DECISIONS_FILE}}`.
 
 ```text
 YYYY-MM-DD  Outcome. Paths. Check command and result.
 ```
 
-Record the initial test baseline for a new code task. After each subtask,
-log the outcome immediately. Include failures and rollbacks. On acceptance,
-record the review route, remaining risk and any reason for escalation.
+Record the baseline once with the outcome. Group related subtasks by result
+and list their IDs. Keep failures, rollbacks and blockers visible. Save
+pending updates before pausing or handing off. Include the review route,
+remaining risk and any escalation reason on acceptance.
 
 ## Where to record work
 

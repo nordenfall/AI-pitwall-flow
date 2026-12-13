@@ -4,8 +4,8 @@ Main handles small edits directly. Follow the Required skill triggers in
 `AGENTS.md`. Load `delegation` before preparing an implementer assignment.
 Read Roles and Routing in `.harness/project.md`. The decider recommends
 technology for open choices. The verifier checks a specific risk.
-The reviewer independently reviews high-impact
-changes or investigates conflicting evidence. These three roles are read-only.
+The reviewer checks high-impact changes or diagnoses unresolved conflicts.
+These three roles are read-only.
 
 ## Ownership
 
@@ -46,19 +46,18 @@ sync when the contract changes.
 - Follow Main's assignment and the role's write limits. Tracked work lives in
   `{{TASKS_FILE}}` under `{{ACTIVE_SECTION}}`. Use fallback documents only for
   missing inputs or conflicts with code. Name those sources in the report.
-- Reuse Main's baseline. If missing, run `./scripts/test.sh` before edits
-  when permitted. For uncovered behavior, write a failing test first within
+- Reuse Main's baseline. If missing, apply the scope rules in `AGENTS.md`
+  before editing. For uncovered behavior, write a failing test first within
   scope. Investigate suspect tests separately. Load `debugging` before
   investigating unexplained or intermittent failures or conflicting evidence.
 - Propose irreversible actions to Main. New dependencies, public signatures
   and external contract changes require explicit authorization in the assignment.
 - Keep project records, `AGENTS.md`, `CLAUDE.md` and `{{DOCS_DIR}}/*` read-only.
   Send proposed updates to Main for `{{PROGRESS_FILE}}` and `{{DECISIONS_FILE}}`.
-- Flag assumptions with `{{ASSUMPTION_MARKER}}` at the point of use. Use
-  {{MARKER_LANG}} for code markers. Cite inspected `path:line` for code claims
-  or mark them unverified.
+- Report assumptions to Main. Reserve code comments for lasting constraints.
+  Cite inspected `path:line` for code claims or mark them unverified.
 - Allowed commands — {{BASH_ALLOWED}}. Forbidden commands — {{BASH_FORBIDDEN}}.
   Leave blocked checks for Main. Excluded topics — {{STOP_TOPICS}}.
-- Report changes, assumptions, open decisions and verification in four
-  sections. Localize the headings in the report language. Include commands,
+- Always report Changes and Verification. Include Assumptions and Open
+  decisions only when relevant. Localize headings. Include commands,
   `PASS`, `FAIL` or `NOT RUN`, actual outcomes and any unchecked criteria.

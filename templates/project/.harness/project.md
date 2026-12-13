@@ -11,7 +11,8 @@ instructions, wrappers, hooks and records. All paths are project-relative.
 
 ## Checks
 
-- Baseline and full suite — `./scripts/test.sh` without arguments
+- Follow the scope rules in `AGENTS.md`. Run `./scripts/test.sh` for the full suite.
+  For targeted runs, pass runner arguments. They replace the defaults.
 - Lint — `./scripts/lint.sh`
 - Index consistency — `python3 scripts/check_harness_indexes.py`
 - Local environment — {{RUN_ENV}}

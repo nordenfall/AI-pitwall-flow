@@ -85,8 +85,10 @@ state formats and headings. Use documented defaults where missing.
 - Describe existing MCP servers only. Leave server configuration and tool
   permissions unchanged. If no documentation server is available, use official
   documentation as the source for `DOCS_MCP`.
-- Use actual test wrappers. If a check is missing, confirm the gap and supply
-  a command that explains it and exits nonzero.
+- Use actual test wrappers. Preserve the full suite with no arguments and
+  forward targeted selectors with `"$@"` where supported. Otherwise keep the
+  full suite. If a check is missing, confirm the gap and supply a command
+  that explains it and exits nonzero.
 - Define a decider and two implementers with distinct scopes.
   Keep the decider, `verifier` and `reviewer` read-only. Route focused risks to
   `verifier` and independent review or expert analysis to `reviewer`. Include

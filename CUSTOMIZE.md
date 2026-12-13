@@ -123,6 +123,15 @@ For older single-plan projects, [migrate the plan](#migrate-a-combined-plan) fir
 
 ## Update an installation
 
+For the [adaptive checks and reporting rules](WORKFLOW.md#implement-and-check),
+[update the skills](HARNESS.md#update-skills) and merge the relevant sections
+from the reference copy below. Compare `AGENTS.md`, the Checks section of
+`.harness/project.md`, both implementer prompts per client, the Claude agent
+guide and the instructions at the top of the task and progress files.
+Preserve task IDs, checkpoints, local headings and existing entries.
+Old `ASSUMPTION_MARKER` and `MARKER_LANG` values are ignored. New prompts
+ask for assumptions in reports and leave routine code free of markers.
+
 For projects with separate task and progress files, remove the retired
 `--profile` option from saved commands. Run `./init.sh --target "/path/to/project"`
 to add missing files. The installer removes the old `HARNESS_PROFILE=product`

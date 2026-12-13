@@ -40,10 +40,16 @@ The diagram shows the recommended Codex models and effort levels.
 
 ![Main handles small edits directly, uses planning for dependencies and delegation for assignments, then selects a review by risk. Debugging can start at any step.](workflow.svg)
 
-For code changes, Main runs the tests before editing and shares that baseline
-with implementers. For behavior without coverage, start with a failing test.
-Run the full `./scripts/test.sh` without arguments, then `./scripts/lint.sh`
-before accepting the change. For documentation alone, verify content and links.
+Main chooses [checks by risk](WORKFLOW.md#implement-and-check). A local,
+low-risk fix gets targeted tests before and after editing, then lint.
+Run the full suite after cross-module changes and before closing a code
+epic. Critical or uncertain changes require full tests before and after.
+For prose alone, check content and links.
+
+Implementers always report changes and verification. Add assumptions and
+open decisions only when relevant. Main groups related steps by outcome
+and saves a checkpoint before pausing unfinished work. During diagnosis,
+try a cheap test that separates possible causes before calling a reviewer.
 
 ## Skills on demand
 
@@ -73,9 +79,8 @@ this HARNESS checkout, preview and apply updates from its root.
 
 To update just one procedure, use `--update-skill verification` in place of
 `--update-skills`. Updates preserve local edits and show a diff on conflict.
-To adopt new skill triggers in an existing project,
-[merge the updated manifests and role prompts](CUSTOMIZE.md#update-an-installation)
-separately. Skill updates leave those files unchanged.
+For existing projects, also [merge the updated instructions](CUSTOMIZE.md#update-an-installation)
+for check scope, reporting and progress. Skill updates preserve those files.
 See [update behavior](HARNESS.md#update-skills) for client selection and exit
 codes. Projects using the former `product-workflow` skill need a
 [one-time migration](CUSTOMIZE.md#switch-to-modular-skills).

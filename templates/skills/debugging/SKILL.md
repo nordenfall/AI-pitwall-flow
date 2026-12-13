@@ -15,16 +15,16 @@ the current role's permissions. Only Main delegates or updates project records.
 2. Trace the first point where data diverges from the contract. List plausible
    causes and predict how each changes one observable result. Vary one input
    or condition at a time. Preserve evidence and avoid speculative edits.
-3. If blocked, return a reproduction to the owner. Fix environment issues only
-   within authority. If evidence contradicts the contract or multiple causes
-   still fit, Main requests separate expert analysis from the reviewer under
-   Roles when available and permitted. Supply facts, tested hypotheses and
-   conversation language. Main must request `xhigh` for this expert
-   investigation only, when supported and consistent with user settings.
-   If delegation is unavailable, Main runs the distinguishing check and
-   reports the missing independent analysis.
-   A retry count alone never justifies escalation.
-4. Run the distinguishing test. If inconclusive, report the missing observation
-   and keep the issue open. Once confirmed, cover the regression, correct the
-   cause, rerun the reproduction and check affected consumers. Resume the
-   interrupted step. Report a reusable pitfall to Main with its symptom.
+3. Run the cheapest safe check that distinguishes the hypotheses within
+   your permissions. Reuse existing evidence. If blocked, send the owner
+   the reproduction, findings and next check. Fix setup only within scope.
+4. If evidence conflicts or multiple causes remain plausible, Main considers
+   expert analysis only when uncertainty blocks a decision and no cheap check remains.
+   Seek missing inputs directly. If independent reasoning can help, give the
+   reviewer the facts, tested hypotheses and conversation language. Main must
+   request `xhigh` for this investigation only when supported and allowed.
+   Report unavailable review. Retry count alone never justifies escalation.
+5. Main runs any proposed distinguishing check when permitted. If inconclusive,
+   name the missing observation and keep the issue open. Once confirmed, cover
+   the regression, fix the cause, rerun the reproduction and check affected
+   consumers. Resume work. Report reusable pitfalls to Main with symptoms.

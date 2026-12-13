@@ -26,12 +26,14 @@ A parallel assignment does not raise the other implementer's effort.
 
 - Give the task ID, outcome, acceptance criteria, relevant stack and an example.
 - Specify contract and consumer paths, writable files, exclusions and dependencies.
-- Share the pre-edit baseline and check command. Reuse applicable evidence.
+- Share the applicable baseline and scoped checks. Main owns integrated
+  acceptance. Avoid duplicate runs on unchanged inputs.
 - Pass the current conversation language and respect any report override.
 
 ## Integration
 
-Require changes with `path:line`, assumptions, open decisions and verification
-commands with `PASS`, `FAIL` or `NOT RUN` and actual outcomes. Check unverified
-criteria and cross-module consumers on the integrated code. Resolve conflicting
-edits with the owner. Main alone updates plans, decisions and progress.
+Require changes with `path:line` and verification commands with `PASS`, `FAIL`
+or `NOT RUN` and outcomes. Include assumptions and open decisions only when
+relevant. Check outstanding criteria and affected consumers after integration.
+Resolve conflicts with the owner. Main alone updates records, grouping related
+steps by outcome.

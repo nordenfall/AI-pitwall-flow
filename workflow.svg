@@ -11,7 +11,7 @@
   <rect x="36" y="82" width="1008" height="100" rx="16" fill="#172f49"/>
   <text x="62" y="122" font-size="26" fill="#ffffff" font-weight="700">Define the expected outcome</text>
   <text x="1017" y="121" font-size="19" fill="#a9e7dd" font-weight="700" text-anchor="end">Main  /  Astra 6.3 High</text>
-  <text x="62" y="157" font-size="20" fill="#ffffff">Before editing code, run the tests once and share the baseline with any implementers.</text>
+  <text x="62" y="157" font-size="20" fill="#ffffff">Share a scoped baseline. Run all tests first for critical or uncertain changes.</text>
   <path d="M540 182V202H196V223" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
   <path d="M540 202H712V223" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 </g>
@@ -57,7 +57,7 @@
 <g aria-label="Required checks">
   <rect x="36" y="640" width="1008" height="96" rx="16" fill="#d9f1ec"/>
   <text x="60" y="678" font-size="25" fill="#00695f" font-weight="700">Main checks the integrated change</text>
-  <text x="60" y="711" font-size="20" fill="#172f49">Run the full suite, then lint. Check affected consumers. Fix failures before review.</text>
+  <text x="60" y="711" font-size="20" fill="#172f49">Local fixes get targeted tests. Run all tests for wider risk or epic closure. Then lint.</text>
   <path d="M540 736V764" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 </g>
 <g aria-label="Choose one review route by remaining risk">
@@ -92,7 +92,7 @@
 </g>
 <g aria-label="Record the result">
   <rect x="36" y="1112" width="1008" height="119" rx="16" fill="#172f49"/>
-  <text x="60" y="1150" font-size="23" fill="#ffffff" font-weight="700">Log the result, checks and remaining risk. Keep blockers open.</text>
+  <text x="60" y="1150" font-size="23" fill="#ffffff" font-weight="700">Group steps by outcome. Log checks, risks and blockers.</text>
   <rect x="60" y="1172" width="185" height="34" rx="8" fill="#ffffff"/>
   <text x="152.5" y="1195" font-size="18" fill="#172f49" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">project-memory</text>
   <text x="263" y="1196" font-size="20" fill="#ffffff">Use for decisions, pitfall indexes and archiving closed epics.</text>
@@ -102,10 +102,10 @@
   <rect x="60" y="1276" width="129" height="34" rx="8" fill="#eee8fb"/>
   <text x="124.5" y="1299" font-size="18" fill="#604198" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">debugging</text>
   <text x="205" y="1300" font-size="20" fill="#172f49" font-weight="700">Unexplained failure at any step</text>
-  <text x="60" y="1340" font-size="19" fill="#394f68">Reproduce the failure. Test one cause at a time.</text>
-  <text x="60" y="1367" font-size="19" fill="#394f68">If evidence conflicts or multiple causes still fit, ask the</text>
-  <text x="60" y="1394" font-size="19" fill="#394f68">Reviewer for one expert analysis (XHigh if available).</text>
-  <text x="60" y="1421" font-size="19" fill="#394f68">Main runs the distinguishing test and resumes work.</text>
+  <text x="60" y="1340" font-size="19" fill="#394f68">Reproduce the failure. Compare possible causes.</text>
+  <text x="60" y="1367" font-size="19" fill="#394f68">Run the cheapest safe check that separates them.</text>
+  <text x="60" y="1394" font-size="19" fill="#394f68">Still blocked with no cheap test? Consider a Reviewer</text>
+  <text x="60" y="1421" font-size="19" fill="#394f68">for expert analysis (XHigh). Main verifies the result.</text>
   <rect x="724" y="1255" width="320" height="191" rx="16" fill="#ffffff" stroke="#d6e1eb" stroke-width="1.6"/>
   <rect x="748" y="1276" width="162" height="34" rx="8" fill="#d9f1ec"/>
   <text x="829" y="1299" font-size="18" fill="#00695f" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">add-subagent</text>

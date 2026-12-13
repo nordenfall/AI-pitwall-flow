@@ -7,10 +7,12 @@ description: Evaluate nontrivial HARNESS acceptance evidence, integration risks 
 
 Main owns acceptance and requests reviews. Subagents report evidence to Main
 without delegating. Use Checks and Roles in the project's `.harness/project.md`.
-Match criteria to evidence on final code, including applicable type checks and
-the planned integration scenario. Reuse results only for unchanged code and
-conditions. Resolve failures before review. For skipped checks identify the
-reason and run an alternative or document the gap.
+Apply the check scope in `AGENTS.md` to the integrated change. Reassess if
+scope expands. Run the full suite if impact or coverage is uncertain.
+Match final evidence to criteria, type checks and planned consumer scenarios.
+Reuse results only for unchanged inputs and conditions. Resolve failures
+before review. Explain skipped checks and run an alternative or document
+the gap.
 
 ## Choose one route by highest remaining risk
 

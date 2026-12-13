@@ -52,7 +52,6 @@ the complete Markdown heading, including the two hash signs and space.
 | `DECISION_PREFIX` | Prefix before the digits of each decision ID | `D-` |
 | `QUESTION_PREFIX` | Prefix for open question IDs | `Q` |
 | `SUBTASK_ID_EXAMPLE` | Sample subtask ID for the task template | `B3.1` |
-| `ASSUMPTION_MARKER` | Inline marker for assumptions | `ASSUMPTION` |
 | `COMMENT_MAX_LINES` | Maximum length of a rationale comment | `2` |
 | `REPORT_LANG` | Optional override for subagent reports only | Leave empty to follow the conversation. |
 
@@ -156,4 +155,3 @@ Reinstallation saves the new keys and preserves existing role files.
 | `EXECUTOR_N_TOOLS` | Comma-separated tool list for the implementer |
 | `AGENT_OWNERSHIP_TABLE` | Role, responsibilities, write authority and model for the agent directory guide |
 | `MODEL_ASSIGNMENT_RATIONALE` | Why these models fit the roles |
-| `MARKER_LANG` | Language for code markers in the agent directory guide |

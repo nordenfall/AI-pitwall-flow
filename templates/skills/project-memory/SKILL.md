@@ -26,7 +26,9 @@ drafts to the conversation language unless explicitly overridden.
 
 ## Close an epic
 
-Follow the plan and progress headers. Move the expanded plan to the task
+Before closing a code epic, require passing full-suite and lint results for
+the final integrated code. Reuse valid results. Save grouped outcomes and
+any unresolved manual checks. Move the expanded plan to the task
 archive. Summarize the outcome in the backlog and keep outstanding manual
 checks visible separately. Retain the active and most recently closed epic in
 progress. Move earlier closed epic sections intact to the progress archive.

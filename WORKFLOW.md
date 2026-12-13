@@ -65,25 +65,42 @@ in the same main session until a recorded handoff condition is met.
 
 ## Implement and check
 
-Before a new code task, Main runs `./scripts/test.sh`, records the baseline
-once and shares it with implementers. Reuse a baseline only while it still
-applies. Group related failures and distinguish existing failures from
-regressions. For uncovered behavior, write a failing test first. Investigate
-suspect tests separately against the intended behavior.
+Choose the smallest set of checks that covers the change. Combine applicable
+rows. A one-line permission change is critical. If impact is unclear or a
+targeted run cannot cover the affected behavior, use the full suite.
+
+| Scope | Before editing | Before acceptance |
+| --- | --- | --- |
+| Prose only | No test baseline | Check content and links |
+| Local change with known low risk | Targeted tests | Targeted tests and lint |
+| Cross-module change | Tests for affected modules | Full suite, consumer scenario and lint |
+| Critical change or uncertain impact | Full suite | Full suite and lint |
+| Closing an epic involving code | Reuse the applicable baseline | Full suite and lint on the integrated result |
+
+Use `./scripts/test.sh` without arguments for the full suite. For targeted
+tests, pass the project's runner arguments, for example
+`./scripts/test.sh -k 'api and auth'` with pytest. Arguments replace the
+defaults. Run `./scripts/lint.sh` after the selected tests. Follow any
+stricter project requirements. Check types and affected consumers where
+applicable. If the scope grows, expand the checks and report any missing
+baseline. Never present a post-edit run as the original baseline.
+
+Main shares the baseline once. Distinguish existing failures from regressions.
+For uncovered behavior, first write a failing test. Investigate suspect tests
+separately. Reuse passing results only for unchanged inputs and conditions.
+For example, a full run on the final integrated code can also cover epic
+closure. Required checks must pass.
 
 Main can work alone, delegate one component or assign both implementers to
 independent outcomes. Parallel changes require an agreed contract and disjoint
 write paths. Give each shared file one owner. Avoid nested delegation.
 
-An assignment includes the task ID, outcome, acceptance criteria, relevant
-stack, example, contract, allowed paths, check command and conversation
-language. Implementers report changes with `path:line`, assumptions, open
-decisions and actual check results. Main updates project records.
-
-After integration, run the full `./scripts/test.sh` without arguments, then
-`./scripts/lint.sh`. Both must pass before accepting code. Check types and
-the final consumer scenario where applicable. For prose-only changes,
-verify the content and links.
+Include the task ID, outcome, acceptance criteria, relevant stack, example,
+contract, allowed paths, scoped checks and conversation language. Main owns
+integrated checks. Each implementer returns **Changes** with `path:line` and
+**Verification** with commands, results and gaps. Include **Assumptions** and
+**Open decisions** only when relevant. Explain how to verify assumptions in
+the report. Reserve code comments for lasting, non-obvious constraints.
 
 ## Select one review route
 
@@ -100,10 +117,19 @@ Skip sequential reviews by default. Recheck affected scenarios after fixes.
 Change the route only if a material risk emerges. If delegation is unavailable,
 run the available checks and disclose any missing independent review.
 
-If evidence conflicts with the contract or multiple causes remain plausible,
-Main requests a separate expert review when available. Give the reviewer verified facts
-and tested hypotheses. Main runs the distinguishing test and resumes the
-original step. A retry count alone never triggers escalation.
+## Diagnose before escalating
+
+When several explanations fit, predict how their results would differ and
+run the cheapest safe check available. For example, compare the same input
+before and after parsing to separate a parsing error from a validation bug.
+Stop investigating once the cause is confirmed and proceed to a regression test.
+
+Consider expert analysis only if conflicting evidence or competing causes
+still block a decision, no cheap distinguishing check remains and independent
+reasoning could help. If a log or permission is missing, seek that input.
+Main supplies verified facts and tested hypotheses to the reviewer, then runs
+any proposed check within its permissions. Keep inconclusive cases open.
+A retry count alone never triggers escalation.
 
 ## Subagent effort
 
@@ -117,7 +143,7 @@ the requested level. Task size and retry count alone never justify a raise.
 | Decider · `planning` | `xhigh` | An open technology choice is hard to reverse and requires a trade-off between conflicting constraints. |
 | Each implementer · `delegation` | `high` | Correctness depends on interacting business rules, concurrency or complex dependencies. Assess each assignment separately. |
 | Verifier · `verification` | `high` | The check crosses module boundaries or tests a complex invariant. A simple lookup may use `medium`. |
-| Reviewer · `debugging` | `xhigh` | Evidence contradicts the contract or multiple causes still fit after testing hypotheses. Ordinary independent review keeps the default. |
+| Reviewer · `debugging` | `xhigh` | Only for [expert diagnosis](#diagnose-before-escalating) after cheap checks are exhausted. Ordinary independent review keeps the default. |
 
 If the client cannot override effort for one assignment, keep the configured
 level and report the limitation. Leave saved settings and Main's effort intact.
@@ -151,8 +177,11 @@ use Sonnet 5.5 at `medium`. Apply the same assignment rules above.
 - Report `PASS`, `FAIL` or `NOT RUN` for each command. Resolve failures before
   review. For skipped checks, give the reason and run an alternative or
   document the gap. Keep blockers open.
-- Update tracked tasks immediately. Log the verified result, paths, commands,
-  review route, residual risk and any escalation reason. Before a handoff,
+- Update each tracked status as it changes. Group related steps into one
+  progress entry per verified outcome, including task IDs, paths, commands,
+  results, review route, residual risk and any escalation reason. Record the
+  baseline once. Keep failures, rollbacks and blockers visible.
+- Before pausing or handing off unfinished work, save pending progress and
   record completed work and the next step under `[>]`.
 - When an epic closes, archive the expanded plan, summarize the outcome in the
   backlog and list pending manual checks separately. Keep the most recently

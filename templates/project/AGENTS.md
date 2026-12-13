@@ -5,57 +5,45 @@ Stack ({{STACK_DECISION_ID}}) — {{STACK}}.
 
 {{MCP_NOTE}}
 
-Main owns integration, acceptance and project records. Respect user model and
-effort choices. Use the user's current conversation language for replies and
-new project prose unless explicitly overridden. Pass that language to each agent.
-Preserve history, labels, headings, IDs and status tokens. Keep internal
-instructions in English.
+Main owns integration, acceptance and records. Unless overridden, use the
+current conversation language for replies and new project prose. Pass that language to each agent.
+Preserve history, labels, headings, IDs and status tokens. Write internal instructions in English.
 
 ## Work and context
 
-Handle small, self-contained changes directly. Skip epic planning and delegation
-when scope is clear. Answer questions directly. Search before reading ranges.
-Redirect long output to files. For requirements consult `{{GOAL_FILE}}`.
-Resume at `[>]` in `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}` or find unfinished
-active items. Read only relevant facts in `{{PROGRESS_FILE}}`.
+Answer directly. Handle small, self-contained edits yourself. Skip epic planning
+and delegation for them. Search before reading ranges. Redirect long output to files.
+Check requirements in `{{GOAL_FILE}}`. Resume at `[>]` or unfinished work in
+`{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}`. Read only relevant `{{PROGRESS_FILE}}` entries.
 
 ## Required skill triggers
 
-At each stage, Main must load and follow every matching skill before the
-listed action. Skip unrelated skills. Recheck triggers when scope, risk or
-evidence changes. A description alone is insufficient. Reuse instructions
-only while current and available in context. Subagents follow their own
-role instructions and permissions.
+Main must load and follow each matching skill before acting. Skip others.
+Reassess when scope, risk or evidence changes. Descriptions alone are insufficient.
+Reuse current instructions in context. Subagents follow their role limits.
 
 | Skill | Trigger | Load before |
 | --- | --- | --- |
-| `planning` | An epic, open technology choice, task dependency or cross-module contract | Starting the epic, decomposing work, choosing technology or defining contracts |
-| `delegation` | Work goes to an implementer or an independent explorer | Drafting the assignment or allocating files, even for one agent |
-| `verification` | Explicit review request, complex evidence, integration risk, specific doubt or high impact | Assessing evidence, choosing a review route or starting a review |
-| `debugging` | An unexplained or intermittent failure, conflicting evidence or competing causes | Investigating the cause at any stage, including before an expert escalation |
-| `project-memory` | Decision or pitfall changes, index maintenance, history reconciliation, archiving or epic closure | Editing the records, moving entries or closing the epic |
-| `add-subagent` | The user requests a persistent role | Designing, creating or porting the role. Copy the Indexed records rule into its prompt |
+| `planning` | Epic, open technology choice, task dependency or shared contract | Starting the epic, decomposing, choosing or defining contracts |
+| `delegation` | Even one implementer or independent explorer | Drafting assignments or allocating files |
+| `verification` | Review request, complex evidence, integration risk, doubt or high impact | Assessing evidence or routing review |
+| `debugging` | Unexplained or intermittent failure, conflicting evidence or competing causes | Investigation or expert escalation |
+| `project-memory` | Decision, pitfall, index or history changes, archiving or epic closure | Editing records or closing the epic |
+| `add-subagent` | Requested persistent role | Designing, creating or porting it. Copy the Indexed records rule |
 
-Routine progress, checkpoint updates and index lookups alone skip `project-memory`.
-Basic checks still apply to small edits. Skill loading never implies delegation.
-Read only relevant sections of `.harness/project.md` for local settings.
-If invocation is unavailable, read the installed `SKILL.md` under
-`.agents/skills/<name>/` (Codex) or `.claude/skills/<name>/` (Claude Code).
-If missing, report the gap and continue independent work.
+Routine progress, checkpoints and index lookups skip `project-memory`.
+Skills never imply delegation. Consult relevant `.harness/project.md` sections.
+If skill invocation is unavailable, read `<name>/SKILL.md` under `.agents/skills/` (Codex)
+or `.claude/skills/` (Claude Code). Report missing skills and continue independent work.
 
 ## Subagent effort
 
-Before each subagent call, Main must check the assignment against the
-relevant skill. User choices take priority. Start from the role default.
-Treat escalation levels as minimums. If the role already meets or exceeds
-the requested level, keep it. Task size or retry count alone never justifies
-an increase.
-
-Request overrides for this assignment only. Never edit saved settings or
-change Main's effort to do so. If the client cannot override effort, keep
-the configured level and report the limitation. For each escalation, log
-the role, requested level and concrete reason with the task outcome in
-`{{PROGRESS_FILE}}`. Distinguish a request from a confirmed change.
+Respect user model and effort choices. Before each call, apply the skill's
+criteria to the role default. Escalation levels are minimums. Size or retry count
+alone never warrants escalation. Override only for this assignment. Preserve
+session and saved settings. If unsupported, keep the default and report the limit.
+Log escalations in `{{PROGRESS_FILE}}` with role, reason, requested level and
+whether confirmed.
 
 ## Indexed records
 
@@ -67,17 +55,26 @@ the task explicitly requires it.
 
 ## Checks and progress
 
-Run `./scripts/test.sh` before edits on new code tasks. Log and share the baseline
-once. Reuse it only while applicable. For uncovered behavior, write a failing
-test first. Investigate suspect tests separately. Never weaken tests to pass.
-Before accepting code, run `./scripts/test.sh` without arguments, then `./scripts/lint.sh`.
-Both must pass. Report failures and skipped checks. For prose alone, verify
-content and links.
-Choose review by risk even for a one-line change. Accept verified low-risk
-changes directly. Disclose missing independent review.
+Run `./scripts/test.sh` without arguments for the full suite or pass
+selectors for targeted tests. Share the baseline before edits. Combine
+applicable checks and expand coverage if scope grows.
 
-Mark completed subtasks `[x]` and immediately log outcomes, paths and checks
-under their epic or general updates for standalone work. Before a pause or
-handoff, create or update the `[>]` checkpoint with completed work and next step.
-Preserve unrelated checkpoints. Limit rationale comments to {{COMMENT_MAX_LINES}} lines.
-Put detailed rationale in decisions.
+- Prose only — verify content and links.
+- Local, low risk — targeted tests before and after.
+- Cross-module — affected tests first, then full suite and consumer scenario.
+- Critical or uncertain changes (impact or coverage unclear) — full suite before and after.
+  Treat permissions, payments and irreversible migrations as critical.
+- Epic closure involving code — full suite on the integrated result.
+
+Require `./scripts/lint.sh` after code changes and at code epic closure.
+Reuse results only for unchanged inputs and conditions.
+For uncovered behavior write a failing test first. Investigate suspect tests
+separately. Never weaken tests. Report failures and skips. Require passing checks.
+Choose review by risk regardless of size. Accept verified low-risk work directly.
+Disclose missing required review.
+
+Mark finished items `[x]`. Group related steps in one entry per outcome
+with paths and checks under the epic or general updates. Before pausing or
+handing off unfinished work, save progress and update `[>]` with completed
+work and next step. Preserve unrelated checkpoints. Limit rationale comments
+to {{COMMENT_MAX_LINES}} lines. Keep detailed rationale in decisions.

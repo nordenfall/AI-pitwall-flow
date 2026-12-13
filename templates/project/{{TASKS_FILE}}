@@ -2,7 +2,8 @@
 
 Keep the current plan here and verified results in `{{PROGRESS_FILE}}`.
 For a small standalone change with a clear check, log the result and command
-in progress without creating an epic.
+in progress without creating an epic. Track each status here and group
+related steps into one progress entry per outcome.
 
 ## How to use this plan
 

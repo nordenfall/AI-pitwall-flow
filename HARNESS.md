@@ -147,7 +147,9 @@ session and give Main a task or ask it to resume the item marked `[>]`.
 
 ## Checks and hooks
 
-Run these commands from the target root.
+Main selects [checks by scope and risk](WORKFLOW.md#implement-and-check).
+Pass runner arguments to `./scripts/test.sh` for a targeted run. For a full
+installation check, run these commands from the target root.
 
 ```bash
 ./scripts/test.sh

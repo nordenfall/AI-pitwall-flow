@@ -216,6 +216,20 @@ class InstallTest(unittest.TestCase):
         self.assertIn('before edits', main)
         self.assertIn('without arguments', main)
         self.assertIn('./scripts/lint.sh', main)
+        scopes = {
+            'Prose only': 'content and links',
+            'Local, low risk': 'targeted tests before and after',
+            'Cross-module': 'full suite and consumer scenario',
+            'Critical or uncertain': 'full suite before and after',
+            'Epic closure': 'full suite',
+        }
+        for scope, checks in scopes.items():
+            self.assertRegex(main, rf'(?m)^- {scope}.*{checks}')
+        self.assertIn('one entry per outcome', main)
+        self.assertIn('checkpoint', main)
+        self.assertIn('related subtasks', (target / 'PROGRESS.md').read_text())
+        self.assertNotIn('ASSUMPTION_MARKER=', (target / '.harness.values').read_text())
+        self.assertNotIn('MARKER_LANG=', (target / '.harness.values').read_text())
         for number in (1, 2):
             name = f'executor-{number}'
             codex = tomllib.loads((target / f'.codex/agents/{name}.toml').read_text())
@@ -224,6 +238,18 @@ class InstallTest(unittest.TestCase):
                 self.assertIn("Reuse Main's baseline", prompt)
                 self.assertIn('write a failing test first', ' '.join(prompt.split()))
                 self.assertIn('without weakening tests', ' '.join(prompt.split()))
+                self.assertNotIn('Mark each inline', prompt)
+                self.assertNotIn('exactly four sections', prompt)
+
+    def test_diagnosis_precedes_expert_escalation(self):
+        target = self.base / 'diagnosis'
+        self.install(target, 'both', make_values(self.base, 'both'))
+        for directory in CLIENT_DIRS.values():
+            skill = target / directory / 'skills/debugging/SKILL.md'
+            body = ' '.join(skill.read_text().split())
+            self.assertLess(body.index('cheapest safe check'), body.index('expert analysis'))
+            self.assertIn('blocks a decision', body)
+            self.assertIn('no cheap check remains', body)
 
     def test_setup_skill_is_required_in_source_repository(self):
         self.assertIn('must load and follow `setup-harness` before', (ROOT / 'AGENTS.md').read_text())
@@ -313,7 +339,10 @@ class InstallTest(unittest.TestCase):
         self.assertIn('русский', body)
         self.assertIn('Localize the headings', body)
         self.assertEqual(re.findall(r'^### (.+)$', body, re.MULTILINE),
-                         ['Changes', 'Assumptions', 'Open decisions', 'Verification'])
+                         ['Changes', 'Verification'])
+        self.assertIn('Optional sections', body)
+        self.assertIn('Assumptions', body)
+        self.assertIn('Open decisions', body)
         instructions = (target / 'AGENTS.md').read_text()
         self.assertIn('current conversation language', instructions)
         self.assertNotIn('русский', instructions)
