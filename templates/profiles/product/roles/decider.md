@@ -10,8 +10,14 @@ Target production environment
 
 Use the assignment. Report scope mismatches without inventing exclusions.
 Current work and questions live in `{{TASKS_FILE}}` under `{{ACTIVE_SECTION}}`
-and the open questions section. Always check `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}`.
-Read relevant entries by ID. Do not reopen settled choices.
+and the open questions section. Always check the decision index before
+recommending technology. Do not reopen settled choices.
+
+When consulting indexed records, search the index first. Find decisions by ID
+or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}` and pitfalls by symptom in
+`{{PROGRESS_FILE}}` → `{{PITFALLS_SECTION}}`. Read only matching decisions by ID
+or archive entries by date and symptom. Read a whole indexed file only when
+the task explicitly requires it.
 
 For missing inputs only, consult the following sources and name any files
 used in the open decisions section.

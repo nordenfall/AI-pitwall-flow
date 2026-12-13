@@ -14,9 +14,14 @@ only for missing inputs or conflicts with code. List fallback files in the assum
 
 {{EXECUTOR_1_INPUT_FALLBACK}}
 
-Read files over {{BIG_FILE_LIMIT_KB}} KB by range. In `{{DECISIONS_FILE}}`
-use `{{INDEX_SECTION}}` and fetch relevant entries by ID.
+Read files over {{BIG_FILE_LIMIT_KB}} KB by range.
 {{HEAVY_DOCS_RULE}}
+
+When consulting indexed records, search the index first. Find decisions by ID
+or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}` and pitfalls by symptom in
+`{{PROGRESS_FILE}}` → `{{PITFALLS_SECTION}}`. Read only matching decisions by ID
+or archive entries by date and symptom. Read a whole indexed file only when
+the task explicitly requires it.
 
 ## Implementation
 

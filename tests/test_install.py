@@ -172,6 +172,25 @@ class InstallTest(unittest.TestCase):
                     self.assertEqual((target / '.claude').exists(), agent in ('claude', 'both'))
                     self.assertEqual((target / '.codex').exists(), agent in ('codex', 'both'))
 
+    def test_product_index_rule_is_shared_by_all_agents(self):
+        target = self.base / 'product'
+        values = make_values(self.base, 'both', 'product', INDEX_SECTION='## Choices',
+                             PITFALLS_SECTION='## Lessons', DECISIONS_FILE='docs/choices.md')
+        self.install(target, 'both', 'product', values)
+        main = (target / 'AGENTS.md').read_text()
+        rule = main.split('## Indexed records\n\n', 1)[1].split('\n\n', 1)[0]
+        self.assertIn('search the index first', rule)
+        self.assertIn('`docs/choices.md` → `## Choices`', rule)
+        self.assertIn('`PROGRESS.md` → `## Lessons`', rule)
+        self.assertIn('Read only matching', rule)
+        self.assertIn('explicitly requires it', rule)
+        for name in ('architect', 'executor-1', 'executor-2', 'reviewer', 'verifier'):
+            with self.subTest(role=name):
+                claude = (target / f'.claude/agents/{name}.md').read_text()
+                codex = tomllib.loads((target / f'.codex/agents/{name}.toml').read_text())
+                self.assertEqual(claude.count(rule), 1)
+                self.assertEqual(codex['developer_instructions'].count(rule), 1)
+
     def test_codex_role_effort(self):
         for profile, assignments in (
             ('light', {'AGENT': ('fixer', 'medium')}),

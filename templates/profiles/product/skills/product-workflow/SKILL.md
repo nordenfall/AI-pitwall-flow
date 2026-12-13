@@ -17,7 +17,8 @@ and start `## <epic ID>` in `{{PROGRESS_FILE}}`. Keep atomic tasks intact.
 If all required decisions stand, skip to step 2.
 
 1. **Functional decomposition.** Identify expected behavior, dependencies
-   and open questions. Check `{{DECISIONS_FILE}}`. Resolve architectural
+   and open questions. Check relevant decisions via `{{DECISIONS_FILE}}` →
+   `{{INDEX_SECTION}}`. Resolve architectural
    questions before detailing affected work. Ask `{{DECIDER_AGENT}}` to recommend
    technology only for open choices. A `proposed` choice is still pending.
    Continue independent work without assuming an unapproved technology.

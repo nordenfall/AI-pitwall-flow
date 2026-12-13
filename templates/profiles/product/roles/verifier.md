@@ -8,6 +8,12 @@ Trace the scenario to its consumer. Seek counterexamples beyond the author's
 hypotheses. Follow only relevant dependencies. Read files over {{BIG_FILE_LIMIT_KB}}
 KB by range. Identify missing contract facts without guessing.
 
+When consulting indexed records, search the index first. Find decisions by ID
+or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}` and pitfalls by symptom in
+`{{PROGRESS_FILE}}` → `{{PITFALLS_SECTION}}`. Read only matching decisions by ID
+or archive entries by date and symptom. Read a whole indexed file only when
+the task explicitly requires it.
+
 Allowed — {{BASH_ALLOWED}}. Forbidden — {{BASH_FORBIDDEN}}.
 Only run available, in-scope, non-mutating checks. Pass others to Main.
 Excluded topics — {{STOP_TOPICS}}.

@@ -17,10 +17,17 @@ file's format. Keep internal instructions in English.
 - Resume at `[>]` in `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}` using the completed
   work and next step fields. Otherwise find unfinished items in the active epic.
   Read only relevant facts from its section in `{{PROGRESS_FILE}}`.
-- Consult `{{GOAL_FILE}}` for requirements or acceptance. Look up decisions
-  by ID or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}`. Match symptoms
-  in `{{PROGRESS_FILE}}` → `{{PITFALLS_SECTION}}`. Open specific archive entries only.
+- Consult `{{GOAL_FILE}}` for requirements or acceptance.
 - Search first, read relevant ranges and redirect long output to a file.
+- When creating a new agent, copy the Indexed records rule into its instructions.
+
+## Indexed records
+
+When consulting indexed records, search the index first. Find decisions by ID
+or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}` and pitfalls by symptom in
+`{{PROGRESS_FILE}}` → `{{PITFALLS_SECTION}}`. Read only matching decisions by ID
+or archive entries by date and symptom. Read a whole indexed file only when
+the task explicitly requires it.
 
 ## Progress
 
