@@ -197,10 +197,10 @@ class InstallTest(unittest.TestCase):
                 self.assertNotIn('model', main_config)
                 self.assertNotIn('model_reasoning_effort', main_config)
 
-    def test_report_and_state_labels_in_both_clients(self):
+    def test_report_override_is_separate_from_project_language(self):
         for profile, executor, final_section in (
-            ('light', 'fixer', 'Команда проверки'),
-            ('product', 'executor-1', 'Проверка'),
+            ('light', 'fixer', 'Check command'),
+            ('product', 'executor-1', 'Verification'),
         ):
             with self.subTest(profile=profile):
                 target = self.base / profile
@@ -211,15 +211,47 @@ class InstallTest(unittest.TestCase):
                 body = codex['developer_instructions']
                 self.assertEqual(body, claude.split('---\n\n', 1)[1])
                 self.assertIn('русский', body)
+                self.assertIn('Localize the headings', body)
                 self.assertEqual(re.findall(r'^### (.+)$', body, re.MULTILINE),
-                                 ['Сделано', 'Допущения', 'Требует решения', final_section])
+                                 ['Changes', 'Assumptions', 'Open decisions', final_section])
                 instructions = (target / 'AGENTS.md').read_text()
-                self.assertIn('Russian', instructions)
-                self.assertIn('Дальше', instructions)
+                self.assertIn('current conversation language', instructions)
+                self.assertNotIn('русский', instructions)
+                self.assertNotIn('Russian', instructions)
                 if profile == 'product':
                     decider = (target / '.claude/agents/architect.md').read_text()
-                    self.assertIn('Статус: proposed', decider)
-                    self.assertIn('### Чем проверять', decider)
+                    self.assertIn('Status: proposed', decider)
+                    self.assertIn('### Verification', decider)
+
+    def test_language_follows_conversation_with_empty_or_missing_override(self):
+        for profile in ('light', 'product'):
+            with self.subTest(profile=profile):
+                target = self.base / profile
+                values = make_values(self.base, 'both', profile, REPORT_LANG='',
+                                     INDEX_SECTION='## Índice', ACTIVE_SECTION='## En curso',
+                                     PITFALLS_SECTION='## Errores', PITFALLS_FULL_SECTION='## Detalles')
+                if profile == 'product':
+                    values.write_text(values.read_text().replace('REPORT_LANG=\n', ''))
+                self.install(target, 'both', profile, values)
+                for folder, pattern in (('.codex', '*.toml'), ('.claude', '*.md')):
+                    for path in (target / folder / 'agents').glob(pattern):
+                        if path.name != 'README.md':
+                            self.assertIn('current conversation language supplied by Main',
+                                          path.read_text(), str(path))
+                self.assertIn('REPORT_LANG=\n', (target / '.harness.values').read_text())
+                if profile == 'product':
+                    workflow = (target / '.agents/skills/product-workflow/SKILL.md').read_text()
+                    self.assertIn('Pass that language to each agent', workflow)
+                    self.assertIn('## Índice', (target / 'DECISIONS.md').read_text())
+                    self.assertIn('## En curso', (target / 'TASKS.md').read_text())
+                    progress = target / 'PROGRESS.md'
+                    history = progress.read_text() + '\n2026-01-01  Пример · сбой\n'
+                    progress.write_text(history)
+                    archive = target / VALUES['PROGRESS_ARCHIVE_FILE']
+                    archive.write_text(archive.read_text() + '\n2026-01-01  Example · failure\n')
+                    invoke(sys.executable, target / 'scripts/check_harness_indexes.py')
+                    invoke(INIT, '--target', target)
+                    self.assertEqual(progress.read_text(), history)
 
     def test_product_routing_and_saved_roles(self):
         target = self.base / 'product'

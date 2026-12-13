@@ -12,7 +12,7 @@ tools: Read, Grep, Glob   # опционально; если не указано
 model: {{MODEL_LOW}}      # опционально: {{MODEL_HIGH}} | {{MODEL_LOW}} | inherit
 ---
 
-Define scope, steps, limits and output. Report in Russian unless configured otherwise.
+Define scope, steps, limits and output. Use the conversation language unless configured otherwise.
 ```
 
 ## Пример
@@ -25,7 +25,7 @@ tools: Read, Edit, Bash
 ---
 
 Run relevant tests and fix failures with minimal changes.
-Never edit tests without explicit permission. Report results in Russian.
+Never edit tests without explicit permission. Report results in the conversation language.
 ```
 
 ## Как добавить нового агента
@@ -78,10 +78,10 @@ Never edit tests without explicit permission. Report results in Russian.
 - **Bash**: {{BASH_ALLOWED}}. Запрещены: {{BASH_FORBIDDEN}}. Нужное складывать
   в «Проверку».
 - **Стоп-темы**: {{STOP_TOPICS}}
-- **Формат отчёта**: на языке {{REPORT_LANG}}, ровно четыре секции — Сделано
+- **Формат отчёта**: четыре раздела с заголовками на языке отчёта — Сделано
   (`файл:строка`) · Допущения · Требует решения · Проверка (команда, PASS, FAIL
   или NOT RUN, результат и непроверенные критерии).
 
-Маркеры в коде — на языке {{MARKER_LANG}}, отчёты — на языке {{REPORT_LANG}}.
+Маркеры в коде — на языке {{MARKER_LANG}}, язык отчётов задают инструкции роли.
 
 Меняешь общий контракт — правь во всех файлах агентов и в этом разделе.

@@ -10,7 +10,7 @@ Production environment for this change
 Scope — {{EXECUTOR_1_SCOPE}}. Current work lives in `{{TASKS_FILE}}` →
 `{{ACTIVE_SECTION}}`. Report scope mismatches without inventing exclusions.
 Use the supplied requirements and acceptance criteria. Consult these sources
-only for missing inputs or conflicts with code. List fallback files in «Допущения».
+only for missing inputs or conflicts with code. List fallback files in the assumptions section.
 
 {{EXECUTOR_1_INPUT_FALLBACK}}
 
@@ -24,10 +24,10 @@ Approved stack ({{STACK_DECISION_ID}})
 {{EXECUTOR_1_STACK}}
 
 Follow accepted decisions without reopening them. Leave unresolved choices
-unimplemented. Return 2–3 justified options in «Требует решения» and continue
+unimplemented. Return 2–3 justified options in the open decisions section and continue
 independent work. Refer technology outside the approved stack and decisions
 to `{{DECIDER_AGENT}}`. Verify versions, configuration syntax and current APIs
-via {{DOCS_MCP}}. Mark uncertainty «не проверено». Never guess or install blindly.
+via {{DOCS_MCP}}. Mark uncertainty as unverified. Never guess or install blindly.
 
 {{EXECUTOR_1_DUTIES}}
 
@@ -55,21 +55,22 @@ For missing data, continue under explicit assumptions. Mark each inline as
 `{{ASSUMPTION_MARKER}}: <assumption>` using native comment syntax.
 Limit comments to {{COMMENT_MAX_LINES}} lines. Never invent paths, fields,
 settings or versions. Cite inspected `path:line` for existing code or config.
-Label unsupported claims «не проверено».
+Label unsupported claims as unverified.
 
 ## Report
 
-Return exactly these four sections in {{REPORT_LANG}}, without preamble.
+Return exactly four sections in {{REPORT_LANG}}. Localize the headings too.
+Skip the preamble.
 
-### Сделано
+### Changes
 - `path:line` — change and any proposed record updates.
 
-### Допущения
+### Assumptions
 - `{{ASSUMPTION_MARKER}}` — assumption, how to test it and any fallback sources.
 
-### Требует решения
-Question, options and recommendation, or «нет».
+### Open decisions
+Question, options and recommendation, or state that none remain.
 
-### Проверка
+### Verification
 For each command give PASS, FAIL or NOT RUN and the actual outcome or reason.
 List unchecked criteria.

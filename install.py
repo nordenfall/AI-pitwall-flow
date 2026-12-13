@@ -43,7 +43,7 @@ PRODUCT_DEFAULTS = {
 
 OPTIONAL = {
     'PROXY_COMMAND', 'PROXY_READ_SUBCOMMAND',
-    'TEST_DEFAULT_ARGS',
+    'TEST_DEFAULT_ARGS', 'REPORT_LANG',
     *(f'EXECUTOR_{n}_{suffix}' for n in (1, 2)
       for suffix in ('EXTRA_STOP_TOPICS', 'BASH_EXTRA')),
     *(f'CODEX_{role}_{setting}'
@@ -383,10 +383,15 @@ def install(args, target):
             raise ValueError(f'{key}: проект уже использует {previous!r}. '
                              'При миграции обнови файлы состояния, инструкции и .harness.values.')
 
+    # Leave the saved override blank so the language can change between turns.
     def substitute(text, *, json_string=False):
-        return PLACEHOLDER.sub(
-            lambda match: quote(values[match[1]])[1:-1] if json_string else values[match[1]], text,
-        )
+        def replace(match):
+            value = values[match[1]]
+            if match[1] == 'REPORT_LANG' and not value.strip():
+                value = 'the current conversation language supplied by Main'
+            return quote(value)[1:-1] if json_string else value
+
+        return PLACEHOLDER.sub(replace, text)
 
     if re.search(r'\$\{RUNNER_ARGS\}|\$RUNNER_ARGS\b', values['TEST_INVOCATION']):
         legacy_script = TEMPLATES / 'common/legacy-test.sh'

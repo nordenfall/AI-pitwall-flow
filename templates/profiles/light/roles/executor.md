@@ -14,29 +14,30 @@ feature, write the test first.
 
 - Propose but never apply new dependencies, public signature changes or changes
   to contracts used outside the task. Refer technology choices outside the stack to
-  «Требует решения». Continue independent work without asking.
+  the open decisions section. Continue independent work without asking.
 - Edit source and only tests required by a testing task or new feature.
   Keep plan, decisions, `AGENTS.md` and `CLAUDE.md` read-only. Send updates
   and detailed rationale to Main. Keep only short decision references in code.
 - For missing inputs proceed under explicit assumptions. Mark each in a native
   comment at the use site as `{{ASSUMPTION_MARKER}}: <assumption>` and report it.
   Never invent paths, functions or values. Cite inspected `path:line` for code
-  claims or label them «не проверено».
+  claims or label them as unverified.
 - Allowed — {{BASH_ALLOWED}}. Forbidden — {{BASH_FORBIDDEN}}.
-  Return needed forbidden commands to Main under «Команда проверки».
+  Return needed forbidden commands to Main under the check command section.
 
 ## Report
 
-Return exactly four sections in {{REPORT_LANG}} without preamble.
+Return exactly four sections in {{REPORT_LANG}}. Localize the headings too.
+Skip the preamble.
 
-### Сделано
+### Changes
 - `path:line` — change.
 
-### Допущения
+### Assumptions
 - `{{ASSUMPTION_MARKER}}` — assumption and how to verify it.
 
-### Требует решения
-Question, options and recommendation, or «нет».
+### Open decisions
+Question, options and recommendation, or state that none remain.
 
-### Команда проверки
+### Check command
 Give the command that verifies the result.

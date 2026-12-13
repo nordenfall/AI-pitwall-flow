@@ -13,7 +13,7 @@ tools: Read, Grep, Glob   # опционально; если не указано
 model: {{AGENT_MODEL}}    # опционально: sonnet | opus | haiku | inherit
 ---
 
-Define scope, steps, limits and output. Report in Russian unless configured otherwise.
+Define scope, steps, limits and output. Use the conversation language unless configured otherwise.
 ```
 
 ## Общий контракт
@@ -32,10 +32,10 @@ Define scope, steps, limits and output. Report in Russian unless configured othe
   `{{DECISIONS_FILE}}`, `AGENTS.md` — только чтение, обновляет главный тред.
 - **Bash**: тесты, линтеры, `ls`/`find`/`grep`. Не поднимает среду, не ставит
   пакеты, не удаляет файлы.
-- **Формат отчёта**: на языке {{REPORT_LANG}}, ровно четыре секции — Сделано
+- **Формат отчёта**: четыре раздела с заголовками на языке отчёта — Сделано
   (`файл:строка`) · Допущения · Требует решения · Команда проверки.
 
-Маркеры в коде — на языке {{MARKER_LANG}}, отчёты — на языке {{REPORT_LANG}}.
+Маркеры в коде — на языке {{MARKER_LANG}}, язык отчётов задают инструкции роли.
 
 ## Завести второго агента
 

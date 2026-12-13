@@ -6,7 +6,8 @@ description: Create a persistent project agent for Codex, Claude Code or both wh
 # Add a project agent
 
 Preserve project instructions, plan and logs. Write concise English instructions.
-Default to Russian for user communication and reports unless configured otherwise.
+Use the user's current conversation language for replies and reports unless overridden.
+Keep the default dynamic. Main passes the current language on each assignment.
 
 1. Work at the Git root or, outside Git, the project containing this skill.
    Read relevant `AGENTS.md` rules and role definitions only.
@@ -40,7 +41,7 @@ tools: Read, Grep, Glob
 model: inherit
 ---
 
-Read-only. Inspect changes and related tests. Report gaps in Russian with file and line.
+Read-only. Inspect changes and related tests. Report gaps with file and line in the conversation language supplied by Main.
 ```
 
 ## .codex/agents/test-reviewer.toml
@@ -49,6 +50,6 @@ Read-only. Inspect changes and related tests. Report gaps in Russian with file a
 name = "test-reviewer"
 description = "Check test coverage against acceptance criteria."
 developer_instructions = """
-Read-only. Inspect changes and related tests. Report gaps in Russian with file and line.
+Read-only. Inspect changes and related tests. Report gaps with file and line in the conversation language supplied by Main.
 """
 ```

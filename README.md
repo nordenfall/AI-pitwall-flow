@@ -2,8 +2,11 @@
 
 HARNESS gives Codex and Claude Code shared project instructions, agent roles,
 and files that track work across sessions. Agents follow concise instructions
-in English. By default, they reply in Russian and keep the plan, progress
-notes, and decision log in Russian.
+in English. Replies and new project records follow the language you use in
+the conversation. If you switch languages, updates follow your lead. Existing
+history, section names, and tracking markers stay intact.
+Chat setup localizes new project records. Running `init.sh` directly uses the
+bundled templates and your configured headings for the initial files.
 
 ## Quick start
 

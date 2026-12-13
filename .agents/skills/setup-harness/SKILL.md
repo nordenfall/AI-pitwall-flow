@@ -5,8 +5,9 @@ description: Install HARNESS for Codex or Claude Code in a separate project. Dis
 
 # Set up HARNESS
 
-Run from the HARNESS repo. Prepare installer values yourself. Default to Russian
-for user communication and project records. Preserve explicit language choices.
+Run from the HARNESS repo. Prepare installer values yourself. Follow the user's
+current conversation language for replies and project records unless explicitly
+directed otherwise. Ignore the language of commands, examples and source documents.
 
 ## Parse the request
 
@@ -54,8 +55,10 @@ Use the same choices throughout. Consult `placeholders.md`. Keep existing paths,
 state formats and headings. Use documented defaults where missing.
 
 - Write generated agent instructions, role descriptions and routing rules in
-  concise English. Preserve project data, file names, commands, verbatim decisions
-  and Russian state/report labels. Default `REPORT_LANG` to `русский`.
+  concise English. Preserve project data, file names, commands and verbatim decisions.
+  For new state files, choose missing `*_SECTION` headings in the conversation
+  language. Keep existing headings. Leave `REPORT_LANG` blank unless the user
+  explicitly sets a report language. Never pin the setup language for later work.
 - Use actual test wrappers. If a check is missing, confirm the gap and supply
   a command that explains it and exits nonzero.
 - For product define a decider and two implementers with distinct scopes.
@@ -79,9 +82,12 @@ state formats and headings. Use documented defaults where missing.
    If sandboxed, request scoped target write access. If unavailable, retain the
    JSON and provide its path and the exact terminal command.
 3. Verify selected instructions, state files and any requested Context7 entries.
-   Populate only a file created in this run, using its actual path.
-   - Product — add goals under «Что делаем», criteria under «Критерии приёмки»
-     in `GOAL_FILE` and cite sources.
+   Only in newly created project records, localize the template prose, headings,
+   field labels and examples to the conversation language. Include empty archives.
+   Preserve the exact configured section headings, paths, IDs, status tokens,
+   date formats and Markdown structure. Use the actual output paths.
+   - Product — populate goals and acceptance criteria in `GOAL_FILE`, cite
+     sources and run `python3 scripts/check_harness_indexes.py` in the target.
    - Light — add the chosen task's goal, criteria and source before the checklist
      in `PLAN_FILE`. Clarify scope before installation if only a whole-product
      document exists and no task was chosen.

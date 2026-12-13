@@ -5,12 +5,15 @@ description: Plan and close HARNESS epics, resolve questions, update indexes, de
 
 Main owns planning, contracts, integration, acceptance and state files.
 Respect user model and effort choices. Suggested Codex main session: Astra 6.3 high.
-Use Russian for user-facing text and project records unless requested otherwise.
+Follow the current conversation language for replies and record updates unless
+explicitly overridden. Pass that language to each agent. Adapt reports and drafts
+before recording them. Preserve existing labels and history, including moved
+archive entries. Identify sections by purpose in the file's own language.
 
 ## Plan the epic
 
-When taking an epic from `## Backlog` in `{{TASKS_FILE}}`, read the plan header
-and start `## <ID эпика>` in `{{PROGRESS_FILE}}`. Keep atomic tasks intact.
+When taking an epic from the backlog in `{{TASKS_FILE}}`, read the plan header
+and start `## <epic ID>` in `{{PROGRESS_FILE}}`. Keep atomic tasks intact.
 If all required decisions stand, skip to step 2.
 
 1. **Functional decomposition.** Identify expected behavior, dependencies
@@ -22,17 +25,17 @@ If all required decisions stand, skip to step 2.
    components. Record atomic subtasks, order, parallel work, acceptance criteria
    and verification commands in `{{TASKS_FILE}}`.
 
-Trace cross-module changes from entry point to consumer in code. In «Проверить вместе»
-name the modules and expected consumer behavior. Find or plan a check and run
+Trace cross-module changes from entry point to consumer in code. In the integration
+check field, name the modules and expected consumer behavior. Find or plan a check and run
 it against the final code before closing.
 
 Keep dependent work in one main chat while a contract question affects multiple
-assignments. In «Передача» specify a verifiable condition for independent work.
+assignments. In the handoff field specify a verifiable condition for independent work.
 Once met, another chat may resume at the checkpoint. Record results in
 `{{PROGRESS_FILE}}`, architecture decisions and rationale in `{{DECISIONS_FILE}}`.
 Link from the plan.
 
-Check `(? {{QUESTION_PREFIX}}<N>)` under `## Open questions`. Ask the user
+Check `(? {{QUESTION_PREFIX}}<N>)` in the open questions section. Ask the user
 when the answer matters or record a reversible assumption at `[>]`. After an
 answer remove both marker and question, log the fact in progress and record
 non-obvious decisions.
@@ -56,7 +59,7 @@ checks yourself and disclose any missing independent review.
 
 ## Check and accept
 
-Integrate changes. Check relevant tests, lint, types and «Проверить вместе».
+Integrate changes. Check relevant tests, lint, types and the integration scenario.
 Reuse evidence only for unchanged code and conditions. Address FAIL before
 review. For NOT RUN identify why, run an alternative or document the gap.
 
@@ -89,12 +92,12 @@ reason in `{{PROGRESS_FILE}}`.
 ## Close and maintain records
 
 - Follow plan and progress headers. Move the expanded epic to `{{TASKS_ARCHIVE_FILE}}`.
-  Record the outcome in Backlog and remaining manual checks in `## Ждёт живой проверки`.
+  Record the outcome in the backlog and pending manual checks in their section.
   Retain the previous epic in progress. Move older closed sections to
   `{{PROGRESS_ARCHIVE_FILE}}`.
 - Add each decision's index entry and body together. On revision allocate
   a new `{{DECISION_PREFIX}}NNN`. Update the old status and index, preserving rationale.
-- Append facts to their progress section. Log pitfalls as «дата · урок · признак»
+- Append facts to their progress section. Log pitfalls as `date · lesson · symptom`
   under `{{PITFALLS_SECTION}}` and date the full account identically in the
   progress archive under `{{PITFALLS_FULL_SECTION}}`.
 - After changing decisions or pitfalls run `python3 scripts/check_harness_indexes.py`.

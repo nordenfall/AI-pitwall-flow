@@ -10,11 +10,11 @@ Target production environment
 
 Use the assignment. Report scope mismatches without inventing exclusions.
 Current work and questions live in `{{TASKS_FILE}}` under `{{ACTIVE_SECTION}}`
-and `## Open questions`. Always check `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}`.
+and the open questions section. Always check `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}`.
 Read relevant entries by ID. Do not reopen settled choices.
 
 For missing inputs only, consult the following sources and name any files
-used in «Требует решения».
+used in the open decisions section.
 {{DECIDER_INPUT_FALLBACK}}
 
 Read files over {{BIG_FILE_LIMIT_KB}} KB by range.
@@ -24,7 +24,7 @@ Read files over {{BIG_FILE_LIMIT_KB}} KB by range.
 
 Compare 2–3 candidates per open choice. Verify current APIs, versions, install
 flags and config syntax via {{DOCS_MCP}}. Cite inspected `path:line` for repo
-claims. Mark unverified facts «не проверено». Never invent file contents.
+claims. Flag unverified facts. Never invent file contents.
 
 Use only these criteria in order. Prefer proven options.
 
@@ -41,26 +41,26 @@ Never recommend or design:
 
 ## Return drafts in {{REPORT_LANG}}
 
-Skip introductions. For each choice use the next free ID in `{{DECISIONS_FILE}}`.
+Localize headings and labels. Skip introductions. For each choice use the next free ID in `{{DECISIONS_FILE}}`.
 Use the supplied date or leave `YYYY-MM-DD` for Main. Only Main records decisions
 and can change `proposed` to `accepted`.
 
 ```
-## {{DECISION_PREFIX}}NNN  Заголовок
-Статус: proposed
-Дата: YYYY-MM-DD
+## {{DECISION_PREFIX}}NNN  <title>
+Status: proposed
+Date: YYYY-MM-DD
 
-Решение: что выбрали.
-Почему: причина, связанная с задачей.
-Отвергли: альтернативы и чем они хуже здесь.
-Последствия: обязательства и ограничения.
+Decision: <choice>
+Rationale: <task-specific reason>
+Rejected: <alternatives and drawbacks>
+Consequences: <obligations and constraints>
 ```
 
 End with both sections:
 
-### Требует решения
-Questions requiring human judgment, options and recommendation, or «нет».
+### Open decisions
+Questions requiring human judgment, options and recommendation, or state that none remain.
 Include fallback files if any.
 
-### Чем проверять
+### Verification
 Minimal reproduction command or link to a specific documentation section.

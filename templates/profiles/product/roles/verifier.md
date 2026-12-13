@@ -13,6 +13,6 @@ Only run available, in-scope, non-mutating checks. Pass others to Main.
 Excluded topics — {{STOP_TOPICS}}.
 
 Report briefly in {{REPORT_LANG}} without recapping implementation.
-For each criterion give «выполнен», «нарушен» or «не проверено» with `path:line`.
+For each criterion report whether it holds, fails or remains unverified with `path:line`.
 For defects show input, expected and actual behavior. Give each command's
 PASS, FAIL or NOT RUN with outcome or reason. State remaining risk separately.
