@@ -15,8 +15,7 @@ before review. Explain skipped checks and run an alternative or document
 the gap.
 
 Compare the result with agreed decisions. Flag unapproved deviations to
-Main before acceptance. In `guided`, explain the code path and test that
-show how the approach works. In `key`, summarize significant trade-offs.
+Main before acceptance. In `key`, summarize significant trade-offs.
 
 ## Choose one route by highest remaining risk
 
@@ -40,3 +39,8 @@ review only for a material change in risk.
 
 Never count FAIL or NOT RUN as success. Keep blockers open. Record the route,
 outcome, residual risk and any escalation reason in progress.
+
+In `guided`, Main walks through each verified component in the main thread
+after integration and any required review. Use the actual code, rationale
+and test evidence. Invite questions and wait for explicit continuation
+before the next component. An agent report alone cannot replace this step.

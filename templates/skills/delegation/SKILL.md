@@ -15,6 +15,9 @@ Choose one implementer per assignment by scope. Use both in parallel only
 with an agreed contract, independent outcomes and disjoint write paths.
 Give each shared file one owner.
 Check prerequisites before dependent steps. Keep unresolved choices with Main.
+In `guided`, scope all parallel work to the current component only. Give
+each agent a stopping point. Never queue the next component in advance.
+Wait for explicit continuation after Main's walkthrough before dispatching it.
 
 ## Assignment
 

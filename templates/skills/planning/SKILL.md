@@ -46,6 +46,11 @@ pending questions and any task override in the checkpoint across handoffs.
 
 ## Technical decomposition
 
+In `guided`, identify components by independently testable behavior. Group
+related files, tests and subtasks into one walkthrough. Plan the sequence
+up front, but keep implementation within the current component until Main
+has explained it in the main thread and the user explicitly continues.
+
 For each ready component, specify its contract, owner, edit boundaries,
 prerequisites, order, parallel work, acceptance criteria and check commands
 in the active plan. Group baseline failures by cause. Each subtask should

@@ -177,6 +177,19 @@ class InstallTest(unittest.TestCase):
             main = (target / 'AGENTS.md').read_text()
             self.assertIn('DECISION_MODE', main)
             self.assertIn('explicit approval', ' '.join(main.split()))
+            guided = ' '.join(main.split('## Guided walkthroughs', 1)[-1].split('## ', 1)[0].split())
+            for rule in ('each verified component', 'main thread', 'path:line',
+                         'explicit go-ahead', 'Silence', 'checkpoint'):
+                self.assertIn(rule, guided)
+            self.assertIn('awaiting continuation', (target / 'TASKS.md').read_text())
+            for client, directory in CLIENT_DIRS.items():
+                if agent in (client, 'both'):
+                    skills = target / directory / 'skills'
+                    for skill, term in [('planning', 'independently testable'),
+                                        ('delegation', 'current component only'),
+                                        ('verification', 'main thread')]:
+                        body = (skills / skill / 'SKILL.md').read_text()
+                        self.assertIn(term, ' '.join(body.split()))
             for name in ('architect', 'executor-1', 'executor-2'):
                 prompts = []
                 if agent != 'codex':
@@ -188,6 +201,8 @@ class InstallTest(unittest.TestCase):
                     self.assertIn('`guided`', prompt)
                     self.assertIn('`key`', prompt)
                     self.assertNotIn('DECISION_MODE=guided', prompt)
+                    if name.startswith('executor-'):
+                        self.assertIn('Stop at the component boundary', ' '.join(prompt.split()))
             before = (target / '.harness/project.md').read_bytes()
             invoke(INIT, '--target', target, '--update-skills')
             self.assertEqual(before, (target / '.harness/project.md').read_bytes())

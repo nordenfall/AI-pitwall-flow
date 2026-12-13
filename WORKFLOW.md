@@ -82,6 +82,28 @@ send the alternatives to Main. Main consults the user, records durable
 decisions and resumes affected assignments with the agreed constraints.
 Check the final diff against these decisions before accepting it.
 
+## Guided walkthroughs
+
+In `guided`, a component is one coherent behavior you can check and explain.
+It can span several files, tests and subtasks. For the CSV importer, Main
+could finish row validation, discuss it with you, then implement storage.
+
+1. Main integrates the current component and completes its checks and any
+   required review. Independent agents can work in parallel within that
+   component. Leave later components unassigned.
+2. Main explains the result **in the main thread**, including solo work.
+   Trace a concrete input through the changed functions, link the relevant
+   code and test by file and line, and explain the trade-off, observed result
+   and remaining limitations. For example, show where row 50 is rejected and
+   which test checks the error. Leave storage guarantees for the storage test.
+3. Invite questions. If another component remains, save the pending pause
+   in the existing `[>]` checkpoint and end the turn. Answer questions in the
+   same thread. Start or assign the next component only when the user explicitly
+   says to continue. A question, silence or a new session leaves the pause in place.
+
+Walk through the last component as well. No extra approval is needed just
+to finish the task. The default `key` mode has no walkthrough pause.
+
 ## Plan an epic
 
 1. **Define behavior.** Main identifies expected outcomes, dependencies and
@@ -127,7 +149,8 @@ closure. Required checks must pass.
 
 Main can work alone, delegate one component or assign both implementers to
 independent outcomes. Parallel changes require an agreed contract and disjoint
-write paths. Give each shared file one owner. Avoid nested delegation.
+write paths. In `guided`, keep them within the current component. Give each
+shared file one owner. Avoid nested delegation.
 
 Include the decision mode, settled choices, task ID, outcome, criteria, stack, example,
 contract, allowed paths, scoped checks and conversation language. Main owns

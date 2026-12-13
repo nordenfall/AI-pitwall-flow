@@ -25,15 +25,26 @@ project setting on request. Pass the mode and agreed boundaries to agents.
 - `key` — ask about major architecture, stack, public contracts, storage,
   permissions or costly commitments. Resolve reversible local details and
   briefly summarize the important choices and trade-offs.
-- `guided` — also explain and agree on meaningful implementation choices,
-  including algorithms, data flow, error handling and tests. Afterward walk
-  through the actual code and a test with `path:line` references.
+- `guided` — also agree on meaningful implementation choices, including
+  algorithms, data flow, error handling and tests. Work one component at a time.
 
 For choices covered by the mode, Main must get explicit approval or delegated
 authority for that choice before dependent edits or assignments, even when
 working alone. Group related questions. Continue independent work. If assumptions
 change mid-task, reopen affected choices first. Check the diff against agreements.
 Follow settled decisions and routine conventions without asking again.
+
+## Guided walkthroughs
+
+In `guided` only, after each verified component (one coherent behavior),
+Main must explain it in the main thread, even for solo work. Trace an example
+through the actual code and test with `path:line` references. Explain why the
+approach fits, what the check showed and any limitations. Invite questions.
+
+If work remains, save a `[>]` checkpoint awaiting continuation and end the turn.
+Wait for the user's explicit go-ahead before starting or assigning the next
+component, even after resuming. Silence and questions do not count. Answer
+in the same thread and stay paused. Walk through the final component too.
 
 ## Required skill triggers
 

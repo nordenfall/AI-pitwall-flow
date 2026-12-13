@@ -36,7 +36,7 @@ project hooks, the target directory must be a Git repository.
 | Mode | Before implementation | After implementation |
 | --- | --- | --- |
 | `key` (default) | Choose major architecture, contracts, data handling and costly commitments. Main handles reversible details. | Get a short summary of the approach and its main trade-off. |
-| `guided` | Also discuss meaningful technical choices, alternatives and consequences before dependent work starts. | Follow a concrete example through the changed code and a test. |
+| `guided` | Also discuss meaningful technical choices, alternatives and consequences before dependent work starts. | Main explains each verified component in the main thread and waits for your go-ahead before the next one. |
 
 For a learning project, add `--decision-mode guided` to either setup command.
 To switch for one task, tell Main “Walk me through this change in guided mode”
@@ -45,6 +45,8 @@ change `DECISION_MODE` under **Decision mode** in `.harness/project.md`.
 
 The decider advises Main. Main asks you, including when a new trade-off
 appears mid-task. [See the same task in both modes](WORKFLOW.md#decision-modes).
+During a [guided walkthrough](WORKFLOW.md#guided-walkthroughs), ask as many
+questions as you want. Say “continue” when you are ready for the next component.
 
 ## How Main handles a task
 

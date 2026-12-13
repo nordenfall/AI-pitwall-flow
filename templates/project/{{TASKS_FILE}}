@@ -23,6 +23,9 @@ related steps into one progress entry per outcome.
 - **Handoff.** For a shared contract question, record the condition that
   allows another session to proceed. Update both checkpoint fields before
   pausing or handing off unfinished work.
+- **Guided pause.** Keep finished items `[x]`. In the `[>]` checkpoint note the
+  component explained, the next component and that Main is awaiting continuation.
+  Resume implementation only after the user explicitly asks to proceed.
 
 ```text
 - [>] {{SUBTASK_ID_EXAMPLE}}  <task and acceptance criterion>

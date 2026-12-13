@@ -46,6 +46,8 @@ sync when the contract changes.
 
 - Follow Main's consultation mode. Pause dependent work and send Main
   new reserved choices or departures from the agreed plan before acting.
+  In `guided`, stop at the assigned component and send Main code and test
+  references for the walkthrough in the main thread.
 - Follow Main's assignment and the role's write limits. Tracked work lives in
   `{{TASKS_FILE}}` under `{{ACTIVE_SECTION}}`. Use fallback documents only for
   missing inputs or conflicts with code. Name those sources in the report.

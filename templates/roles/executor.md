@@ -33,7 +33,8 @@ Follow approved choices and conventions. Use Main's mode or read
 - `key` — handle reversible local details. Report important choices and why.
 - `guided` — also pause for meaningful implementation choices, including
   algorithms, data flow, failure behavior and test strategy. Send Main an
-  example, relevant code paths and a test for the walkthrough.
+  example, relevant code paths and a test for the walkthrough. Stop at
+  the component boundary. Main handles questions and continuation.
 
 In either mode, pause dependent work for major architecture, stack, storage,
 permission or public contract choices and departures from the agreed plan.

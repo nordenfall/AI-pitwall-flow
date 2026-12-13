@@ -11,7 +11,7 @@
   <rect x="36" y="82" width="1008" height="100" rx="16" fill="#172f49"/>
   <text x="62" y="122" font-size="26" fill="#ffffff" font-weight="700">Define the outcome and consultation mode</text>
   <text x="1017" y="121" font-size="19" fill="#a9e7dd" font-weight="700" text-anchor="end">Main  /  Astra 6.3 High</text>
-  <text x="62" y="157" font-size="20" fill="#ffffff">Key decisions by default. Guided mode adds technical choices and a code walkthrough.</text>
+  <text x="62" y="157" font-size="20" fill="#ffffff">Guided mode pauses after each component for a walkthrough in the main thread.</text>
   <path d="M540 182V202H196V223" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
   <path d="M540 202H712V223" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 </g>
