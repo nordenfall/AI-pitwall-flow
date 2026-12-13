@@ -1,59 +1,37 @@
-# TASKS
+# Tasks
 
-Текущий план. Источник истины по «что делать». Обновлять по ходу работы.
+Keep the current plan here and verified results in `{{PROGRESS_FILE}}`.
+For a small standalone change with a clear check, log the result and command
+in progress without creating an epic.
 
-Статусы: `[ ]` todo · `[>]` in progress · `[x]` done · `[!]` blocked
+## How to use this plan
 
-Формат строки: `[status] ID  что сделать  (→ критерий приёмки, если есть)`
+- **Backlog.** Keep one line per epic. Expand only the epic you start.
+- **Active work.** Keep one active epic. Resume at `[>]` under
+  `{{ACTIVE_SECTION}}`. If there is no checkpoint, find an unfinished item.
+  Consult open questions and manual checks only as needed.
+- **Status.** Use `[ ]` for pending, `[>]` for in progress, `[!]` for blocked
+  and `[x]` for closed. State the outcome explicitly, including any cancellation.
+- **Subtasks.** Split work until each item fits one iteration, has a clear
+  check and leaves the repository usable. Keep IDs unique within an epic.
+  Do not reuse IDs after a deletion or merge. Line order controls execution.
+- **Acceptance.** Record the expected behavior and check command. Pass both
+  to the implementer. State shared conditions once with the affected IDs.
+- **Integration check.** For cross-module work, name the modules, scenario
+  and expected consumer behavior.
+- **Handoff.** For a shared contract question, record the condition that
+  allows another session to proceed. Update both checkpoint fields before
+  pausing or handing off unfinished work.
 
-## Как пользоваться
-
-Для небольшой самостоятельной правки с понятной проверкой пропусти создание
-эпика. Результат и команду проверки запиши в `{{PROGRESS_FILE}}`.
-
-**Backlog — эпики.** Одна строка = одна крупная задача. Разделы — только
-группировка, статуса не имеют.
-
-**Active — развёрнутый эпик, за который сели.** Разворачивать по факту, заранее
-не декомпозировать. Одновременно в Active — один эпик.
-
-**Архивация.** Эпик закрыт целиком — развёрнутый блок в `{{TASKS_ARCHIVE_FILE}}`, строка
-`[x]` остаётся в Backlog. Осталась только проверка руками — блок туда же, а сама
-проверка живёт строкой в `## Ждёт живой проверки`. При продолжении начни
-со строки `[>]` в `{{ACTIVE_SECTION}}`. Backlog открывай при выборе новой
-работы, открытые вопросы и живые проверки — по относящейся к задаче записи.
-
-`[x]` значит «закрыто», а не «сделано»: задачу могли снять как потерявшую
-смысл. Текст строки обязан сказать, что именно произошло, — иначе снятое
-через месяц прочитается как выполненное и проверенное.
-
-Разворачивать, если строка не проходит критерий атомарности. Атомарная задача
-влезает в одну рабочую итерацию, проверяется командой с ответом да/нет
-и оставляет репозиторий в рабочем состоянии.
-
-Нумерация подтасок — `{{SUBTASK_ID_EXAMPLE}}`. Счётчик свой у каждого эпика, только
-растёт, номера не переиспользуются даже после удаления или слияния подтасок.
-Дырки в нумерации — норма. Порядок выполнения задаёт позиция строки, не номер.
-
-При планировании добавляй к подтаске нужные строки. Если условие общее для
-нескольких подтасок, укажи их ID и запиши условие один раз перед группой.
-
-- **Проверить вместе:** <модули> · <сценарий и наблюдаемый результат>.
-  Используй для поведения, которое можно проверить только на стыке модулей.
-- **Передача:** <после какой проверки или разрешения какого вопроса работу
-  можно продолжить в новом чате>. Используй для подтасок, связанных открытым
-  вопросом о контракте. При необходимости сошлись на ID решения или подтаски.
-
-Строка в работе несёт две обязательные подстроки — это точка возобновления
-между сессиями:
-
-```
-- [>] {{SUBTASK_ID_EXAMPLE}}  <что сделать>
-        Сделано: <что уже лежит и по каким путям>
-        Дальше: <следующий шаг, с путём к файлу>
+```text
+- [>] {{SUBTASK_ID_EXAMPLE}}  <task and acceptance criterion>
+        Completed: <verified work and paths>
+        Next: <next step and file path>
 ```
 
-При делегировании передавай команду проверки подтаски из плана.
+When the epic closes, move the expanded block to `{{TASKS_ARCHIVE_FILE}}`.
+Create the archive on first use. Leave a one-line outcome in the backlog and
+list any outstanding manual checks separately.
 
 ---
 
@@ -61,20 +39,22 @@
 
 ---
 
-## Ждёт живой проверки
+## Pending manual checks
 
-Код сделан и проверен тестами, осталось за человеком. Полные блоки — в
-`{{TASKS_ARCHIVE_FILE}}`. Строка живёт здесь, пока проверка имеет смысл: перекрыл её
-более поздний закрытый эпик — снимать, а не держать вечно.
+Keep checks here while they remain relevant. Record the outcome or explain
+which later change made a check obsolete.
 
 ---
 
 ## Backlog
 
-Закрытые эпики — одной строкой. Что именно сделано, какими файлами и какой
-командой проверено — в `{{PROGRESS_FILE}}` и `{{PROGRESS_ARCHIVE_FILE}}`; почему так
-решено — в `{{DECISIONS_FILE}}`.
+Find verified results in `{{PROGRESS_FILE}}` and `{{PROGRESS_ARCHIVE_FILE}}`.
+Look up the rationale in `{{DECISIONS_FILE}}` by decision ID.
 
 ---
 
 ## Open questions
+
+Link each question to its task using `(? {{QUESTION_PREFIX}}<N>)`. Once
+answered, remove the marker and the question, log the answer in progress
+and record any non-obvious decision.

@@ -1,64 +1,49 @@
-# PROGRESS
+# Progress
 
-Append-only лог фактов. Только то, что **стало правдой**: что сделано, где лежит,
-что проверено. Не рассуждения, не планы — планы в `{{TASKS_FILE}}`.
+Append one verified fact per line at the end of its section. Preserve earlier
+entries. Keep plans in `{{TASKS_FILE}}` and rationale in `{{DECISIONS_FILE}}`.
 
-Формат: `YYYY-MM-DD  факт. Файлы/пути.`
+```text
+YYYY-MM-DD  Outcome. Paths. Check command and result.
+```
 
-Правила:
-- Только дописывать **в конец своей секции**. Никогда не переписывать и не
-  удалять строки.
-- Одна строка = один факт. Всегда указывать конкретные пути к файлам.
-- Записывать сразу после завершения подтаски, не в конце сессии.
-- Провалы и откаты фиксировать тоже — они экономят время в будущем.
+Record the initial test baseline for a new code task. After each subtask,
+log the outcome immediately. Include failures and rollbacks. On acceptance,
+record the review route, remaining risk and any reason for escalation.
 
-## Секции
+## Where to record work
 
-Одна секция = один эпик, плюс две сквозные. Взял новый эпик — завёл секцию,
-порядок секций совпадает с порядком работы.
+| Section | Contents |
+| --- | --- |
+| Process | Project records, role instructions and process changes |
+| `## <epic ID>` | One section per epic, created when work begins |
+| General updates | Standalone changes and follow-ups to closed epics |
+| `{{PITFALLS_SECTION}}` | Short lessons indexed by symptom |
 
-| Секция | Что туда |
-|---|---|
-| `## Процесс` | state-файлы, промпты агентов, решения без привязки к эпику |
-| `## <ID эпика>` | всё по этому эпику |
-| `## Доработки` | самостоятельные правки и изменения по закрытым эпикам |
-| `{{PITFALLS_SECTION}}` | что не сработало и почему. Сквозная; здесь индекс, разборы в архиве |
+When resuming, read relevant facts in the current epic. For a known problem,
+search the pitfall index by symptom and retrieve the full account by date
+and symptom.
 
-При продолжении ищи факты по текущей подзадаче в секции её эпика.
-В `{{PITFALLS_SECTION}}` ищи совпадение по симптому.
+## Archiving
 
-## Архивация
-
-Создай `{{PROGRESS_ARCHIVE_FILE}}` при первой записи. Сразу добавь отдельный
-заголовок `{{PITFALLS_FULL_SECTION}}`, даже если пока переносишь только эпик.
-
-При закрытии эпика оставь его секцию как секцию предыдущего эпика. Более
-ранние закрытые секции целиком перенеси в `{{PROGRESS_ARCHIVE_FILE}}`.
-
-Что не архивируется: `{{PITFALLS_SECTION}}`, `## Доработки`, секция активного эпика,
-секция предыдущего.
-
-`{{PITFALLS_SECTION}}` живёт в двух частях: здесь строка «дата · урок · признак» на
-каждую граблю, полный разбор — в `{{PROGRESS_ARCHIVE_FILE}}`, секция
-`{{PITFALLS_FULL_SECTION}}`. Пишутся обе части одним движением. Совпал
-признак — иди за полным разбором по дате.
-
-Строка из закрытого эпика объясняет решение — она переезжает в `{{DECISIONS_FILE}}`
-строкой «Почему», а в архив уходит как обычно.
-
-Строки не удалять никогда, только переносить.
+Keep the active epic, the most recently closed epic and all shared sections
+here. Move older closed epic sections intact to `{{PROGRESS_ARCHIVE_FILE}}`.
+When creating that archive, include `{{PITFALLS_FULL_SECTION}}` exactly once,
+even if the first entry is an epic. Give each epic its own level-two heading.
 
 ---
 
-## Процесс
+## Process
 
 ---
 
-## Доработки
+## General updates
 
 ---
 
 {{PITFALLS_SECTION}}
 
-Строка на каждую граблю: `YYYY-MM-DD  урок · признак`. Полный разбор — в
-`{{PROGRESS_ARCHIVE_FILE}}`, секция `{{PITFALLS_FULL_SECTION}}`.
+For each pitfall, append `YYYY-MM-DD  lesson · symptom` here and a full
+account starting with the same date under `{{PITFALLS_FULL_SECTION}}` in
+`{{PROGRESS_ARCHIVE_FILE}}`. Update both together. Run
+`python3 scripts/check_harness_indexes.py` after changes.

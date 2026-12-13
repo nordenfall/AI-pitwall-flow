@@ -1,6 +1,5 @@
-# Пример для обоих клиентов.
-# Для своего варианта: ./init.sh --agent CLIENT --list-keys
-# Многострочное значение: KEY=@путь/к/файлу рядом с файлом значений.
+# Both clients. Generate a client-specific list with ./init.sh --agent codex --list-keys
+# Use KEY=@path/to/file for multiline values, relative to this file.
 ACTIVE_SECTION=
 AGENT_OWNERSHIP_TABLE=
 AGENT_ROUTING_TABLE=

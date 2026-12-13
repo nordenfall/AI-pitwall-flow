@@ -1,143 +1,139 @@
-# Плейсхолдеры
+# Installer field reference
 
-Каждый плейсхолдер вида `{{ИМЯ}}` подставляется скриптом `init.sh` — в
-содержимом файлов и в именах файлов. Список полей для выбранного клиента печатает `init.sh --list-keys`.
-Пустое значение допустимо там, где это указано в таблицах.
+Run `./init.sh --agent both --list-keys` for the full list, or select `codex`
+or `claude` for one client. See the [setup guide](CUSTOMIZE.md#prepare-the-values)
+for file formats and command examples. In the tables, `N` expands to `1` and
+`2`. Provide both sets of implementer values.
 
-Правила для агентов, описания ролей и условия делегирования пиши кратко
-на английском. Сохраняй исходные пути, команды, цитаты из решений, названия
-разделов и данные проекта. Новые записи в файлах проекта веди на языке
-текущего диалога. При смене языка сохраняй историю и существующие заголовки.
+Values are required unless marked optional or supplied by saved settings or
+defaults. Keep internal instructions in English. Use the conversation language
+for new records and preserve existing labels, headings, paths and quoted data.
+Examples below illustrate field syntax. Adapt them to the project.
 
-Тип значения:
+## Project
 
-- **строка** — одна строка текста;
-- **блок** — несколько строк (в `init.sh` вводится как `@путь/к/файлу`);
-- **код** — вставляется в исходник и обязан быть синтаксически верным.
+| Field | What to supply | Example |
+| --- | --- | --- |
+| `PROJECT_NAME` | Project name | `acme-billing` |
+| `PROJECT_CONTEXT` | Short summary shared by Main and all roles | Billing API and account dashboard |
+| `PROD_ENVIRONMENT` | Actual deployment environment, including any live data or constraints | Local prototype with synthetic data |
+| `STACK` | One-line description of the approved stack | Python, Django, SQLite |
+| `STACK_DECISION_ID` | ID of the decision that records the stack | `D-001` |
+| `DOCS_DIR` | Documentation directory, read-only for implementers | `docs` |
+| `MCP_NOTE` | Brief description of existing MCP connections | No project MCP servers configured. |
+| `DOCS_MCP` | Source for current library and API documentation | official library documentation |
+| `REFERENCE_DOCS_TABLE` | Table of project references and when to consult them | Read `docs/api.md` for external contracts. |
+| `HEAVY_DOCS_RULE` | How to select ranges in large references | Search for the endpoint and read its section. |
 
-Примеры даны для двух стеков: **Python + uv** и **Node + pnpm**. Это примеры
-формы, а не рекомендация.
+## Records and headings
 
-## Проект
+Use unique paths relative to the target. Archive paths are reserved at
+installation. Main creates each archive on its first entry. A section field is
+the complete Markdown heading, including the two hash signs and space.
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `PROJECT_NAME` | имя репозитория, строка | `acme-billing` | `acme-portal` |
-| `PROJECT_CONTEXT` | блок: что за продукт и из чего состоит. Идёт в промпт каждого агента | абзац о продукте | абзац о продукте |
-| `PROD_ENVIRONMENT` | блок: описание контура, куда попадает правка. Нет живого контура — написать это явно | «Контур живой: боевой стенд под TLS, настоящие данные.» | то же |
-| `GOAL_FILE` | путь к файлу целей и критериев приёмки | `docs/goal.md` | `docs/goal.md` |
-| `STACK` | строка: стек одной строкой для шапки `AGENTS.md` | `Python · Django · SQLite` | `Node · Fastify · MySQL` |
-| `STACK_DECISION_ID` | номер решения, зафиксировавшего стек | `TECH-1` | `ADR-1` |
+| Field | Purpose | Example |
+| --- | --- | --- |
+| `GOAL_FILE` | Scope and acceptance criteria | `docs/goals.md` |
+| `TASKS_FILE` | Active plan, checkpoints and backlog | `TASKS.md` |
+| `TASKS_ARCHIVE_FILE` | Expanded plans for closed epics | `docs/tasks-archive.md` |
+| `PROGRESS_FILE` | Verified outcomes and pitfall index | `PROGRESS.md` |
+| `PROGRESS_ARCHIVE_FILE` | Older epics and full pitfall accounts | `docs/progress-archive.md` |
+| `DECISIONS_FILE` | Decision index and current bodies | `DECISIONS.md` |
+| `DECISIONS_ARCHIVE_FILE` | Full decisions before shortening | `docs/decisions-archive.md` |
+| `ACTIVE_SECTION` | Active work in tasks | `## Active` |
+| `INDEX_SECTION` | Decision index | `## Index` |
+| `PITFALLS_SECTION` | Pitfall summaries in progress | `## Pitfalls` |
+| `PITFALLS_FULL_SECTION` | Full accounts in the progress archive | `## Pitfall details` |
+| `DECISION_PREFIX` | Prefix before the digits of each decision ID | `D-` |
+| `QUESTION_PREFIX` | Prefix for open question IDs | `Q` |
+| `SUBTASK_ID_EXAMPLE` | Sample subtask ID for the task template | `B3.1` |
+| `ASSUMPTION_MARKER` | Inline marker for assumptions | `ASSUMPTION` |
+| `COMMENT_MAX_LINES` | Maximum length of a rationale comment | `2` |
+| `REPORT_LANG` | Optional override for subagent reports only | Leave empty to follow the conversation. |
 
-## Файлы состояния
+## Commands
 
-Задай пути ко всем файлам. Архивы Main создаёт при первой записи.
+The installer inserts invocation fields into Bash scripts. Use trusted command
+text and preserve the runner's exit status. The test command receives explicit
+arguments or the configured defaults. Older `TEST_INVOCATION` values using
+`${RUNNER_ARGS}` select the legacy wrapper. Use `"$@"` for new projects.
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `TASKS_FILE` | план работ | `TASKS.md` | `TASKS.md` |
-| `TASKS_ARCHIVE_FILE` | архив плана | `TASKS-archive.md` | `TASKS-archive.md` |
-| `PROGRESS_FILE` | append-only лог фактов | `PROGRESS.md` | `PROGRESS.md` |
-| `PROGRESS_ARCHIVE_FILE` | архив лога и полные разборы граблей | `PROGRESS-archive.md` | `PROGRESS-archive.md` |
-| `DECISIONS_FILE` | решения | `DECISIONS.md` | `DECISIONS.md` |
-| `DECISIONS_ARCHIVE_FILE` | архив решений; путь может содержать каталог | `docs/decisions-archive.md` | `docs/decisions-archive.md` |
-| `DOCS_DIR` | каталог документации, агентам только на чтение | `docs` | `docs` |
+| Field | Purpose | Example |
+| --- | --- | --- |
+| `TEST_INVOCATION` | Test runner and argument forwarding | `uv run pytest "$@"` |
+| `TEST_DEFAULT_ARGS` | Optional arguments for a full run | `-q` |
+| `LINT_CHECK_INVOCATION` | Check without editing | `uv run ruff check .` |
+| `LINT_FIX_INVOCATION` | Apply fixes for `./scripts/lint.sh --fix` | `uv run ruff check --fix .` |
+| `RUN_ENV` | Local environment startup command for evaluating options | `docker compose up` |
+| `BASH_ALLOWED` | Commands permitted by the role instructions | Project checks, version queries and file searches |
+| `BASH_FORBIDDEN` | Commands to leave to Main | Dependency installation, migrations and deletion |
 
-## Разделы и маркеры
+## Hooks
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `ACTIVE_SECTION` | заголовок раздела активной работы в плане | `## Active` | `## Active` |
-| `INDEX_SECTION` | заголовок индекса решений | `## Индекс` | `## Index` |
-| `PITFALLS_SECTION` | заголовок раздела граблей в логе | `## Грабли` | `## Pitfalls` |
-| `PITFALLS_FULL_SECTION` | заголовок раздела полных разборов в архиве | `## Грабли — полные разборы` | `## Pitfalls — full` |
-| `DECISION_PREFIX` | префикс номера решения в индексе, заголовках и ссылках `superseded by` | `D-` | `ADR-` |
-| `QUESTION_PREFIX` | префикс номера открытого вопроса | `Q` | `Q` |
-| `ASSUMPTION_MARKER` | маркер допущения рядом с кодом | `ASSUMPTION(<ID задачи>)` | `ASSUMPTION(<taskId>)` |
-| `SUBTASK_ID_EXAMPLE` | пример нумерации подтасок | `B3.1` | `API-3.1` |
+The Python fields below are inserted as expressions. Use quoted strings inside
+sets and lowercase extensions including the leading dot.
 
-## Хуки
+| Field | Purpose | Example |
+| --- | --- | --- |
+| `HOOK_RUNNER` | Command that launches Python hooks | `python3` |
+| `BIG_FILE_LIMIT_KB` | Size threshold in units of 1024 bytes | `50` |
+| `DUMP_COMMANDS` | Python set of commands that print whole files | `{'cat', 'less', 'more'}` |
+| `SKIP_EXT_BASH` | Python set of extensions excluded from the Bash guard | `{'.png', '.pdf', '.zip'}` |
+| `SKIP_EXT_READ` | Claude Code only. Extensions excluded from the Read guard | `{'.png', '.jpg', '.pdf'}` |
+| `PROXY_COMMAND` | Optional name of a file-reading proxy | `rtk` |
+| `PROXY_READ_SUBCOMMAND` | Optional read subcommand of that proxy | `read` |
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `HOOK_RUNNER` | чем запускать хуки | `python3` | `python3` |
-| `BIG_FILE_LIMIT_KB` | код: порог в килобайтах, целое число | `50` | `50` |
-| `SKIP_EXT_READ` | только Claude Code, код: множество расширений, которым диапазон не нужен | `{'.png', '.jpg', '.pdf'}` | `{'.png', '.jpg', '.pdf'}` |
-| `SKIP_EXT_BASH` | код: то же плюс архивы и медиа | `{'.png', '.pdf', '.zip', '.whl'}` | `{'.png', '.pdf', '.zip', '.tgz'}` |
-| `DUMP_COMMANDS` | код: множество команд, вываливающих файл целиком | `{'cat', 'less', 'more'}` | `{'cat', 'less', 'bat'}` |
-| `PROXY_COMMAND` | обёртка, переписывающая команды вывода. Прокси нет — пустая строка | пусто | пусто |
-| `PROXY_READ_SUBCOMMAND` | подкоманда чтения у обёртки. Пусто, если `PROXY_COMMAND` пуст | пусто | пусто |
+Leave both proxy fields empty when no proxy is in use.
 
-## Команды
+## Agent roles
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `TEST_INVOCATION` | код: вызов прогонщика с аргументами через `"$@"`, без пайпа | `uv run pytest "$@"` | `pnpm vitest run "$@"` |
-| `TEST_DEFAULT_ARGS` | аргументы прогонщика без параметров, можно оставить пустым | `-q` | `--reporter=dot` |
-| `LINT_CHECK_INVOCATION` | код: проверка без правки | `uv run ruff check .` | `pnpm lint` |
-| `LINT_FIX_INVOCATION` | код: автоправка | `uv run ruff check --fix .` | `pnpm lint --fix` |
-| `RUN_ENV` | как поднимается среда локально одной командой | `docker compose up` | `docker compose up` |
-| `BASH_ALLOWED` | что агенту можно в Bash | `тесты, линтеры, проверка версий, ls/find/grep` | то же |
-| `BASH_FORBIDDEN` | что агенту нельзя | `поднятие среды, миграции, установка пакетов, удаление файлов, сетевые запросы` | то же |
+The installer renders a decider, two implementers and the read-only
+`verifier` and `reviewer`. Use unique names made of ASCII letters, digits,
+hyphens and underscores. The last two names are reserved. The
+[workflow](WORKFLOW.md#select-one-review-route) defines when to request each role.
 
-## Агенты
+| Field | What to supply |
+| --- | --- |
+| `AGENT_ROUTING_TABLE` | A table mapping situations to Main or a specific role, including the two review routes |
+| `STOP_TOPICS` | Topics excluded from recommendations and designs |
+| `DECIDER_AGENT` | Decider name and filename stem, such as `solution-architect` |
+| `DECIDER_DESCRIPTION` | Trigger for a technology decision |
+| `DECIDER_OPEN_CHOICES` | Technology questions that remain open |
+| `DECIDER_INPUT_FALLBACK` | Where to look for missing constraints or requirements |
+| `EXECUTOR_N_NAME` | Implementer name and filename stem, such as `api-developer` |
+| `EXECUTOR_N_DESCRIPTION` | Specific trigger, such as implementing approved HTTP routes |
+| `EXECUTOR_N_ROLE_LINE` | Opening instruction identifying the role and boundaries |
+| `EXECUTOR_N_SCOPE` | Owned component or responsibility |
+| `EXECUTOR_N_INPUT_FALLBACK` | Missing input and its source, such as an API contract in `openapi.yaml` |
+| `EXECUTOR_N_STACK` | Relevant stack excerpt from the accepted decision |
+| `EXECUTOR_N_DUTIES` | Expected steps and checks for that component |
+| `EXECUTOR_N_IRREVERSIBLE` | Actions to propose only, such as rewriting applied migrations |
+| `EXECUTOR_N_WRITE_ALLOWED` | Specific writable paths, including relevant tests |
+| `EXECUTOR_N_EXTRA_STOP_TOPICS` | Optional exclusions specific to this implementer |
+| `EXECUTOR_N_BASH_EXTRA` | Optional additional command rules for this implementer |
 
-Общие поля описывают роль и порядок работы. Поля моделей и инструментов
-Claude Code читаются при `--agent claude` или `--agent both`. Для ролей Codex модель и effort задаются независимо. Пустое поле
-оставляет выбор настройкам Codex. Модель главного треда выбирается в сессии. Правила записи и
-команд в промптах Codex действуют как инструкции агенту. Разрешения
-инструментов определяются настройками сессии Codex.
+### Codex
 
-В проекте два исполнителя (N = 1 или 2).
-Имена `verifier` и `reviewer` заняты отдельными ролями. Укажи их
-в таблицах маршрутизации и полномочий. Обе роли только проверяют. В Claude
-они используют `AGENT_TOOLS_READONLY` и соответственно `MODEL_LOW` и `MODEL_HIGH`.
-В Codex `--list-keys` включает [значения по умолчанию](WORKFLOW.md).
-Пропущенный параметр берётся из сохранённых значений или из этих настроек.
-Явно пустой параметр не записывается в TOML роли.
+Each model and effort field is independent. Omitting a field uses the saved
+value or the default below. An explicit blank leaves that setting out of the
+role TOML so the client can choose. Main's model is selected in the session.
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `CODEX_DECIDER_MODEL`, `CODEX_EXECUTOR_N_MODEL` | модели решающего и исполнителей в Codex, можно оставить пустыми | пусто | пусто |
-| `CODEX_VERIFIER_MODEL`, `CODEX_REVIEWER_MODEL` | модели для направленной проверки и независимого ревью | `gpt-6.2-sol`, `gpt-6.3-astra` | то же |
-| `CODEX_VERIFIER_REASONING_EFFORT`, `CODEX_REVIEWER_REASONING_EFFORT` | effort этих ролей | `high`, `high` | то же |
-| `CODEX_DECIDER_REASONING_EFFORT`, `CODEX_EXECUTOR_N_REASONING_EFFORT` | effort решающего или исполнителя. Выбирай уровень, доступный модели в клиенте Codex | `high` | пусто |
-| `MODEL_HIGH` | модель туда, где ошибка размножается и всплывает поздно | `opus` | `opus` |
-| `MODEL_LOW` | модель туда, где работа механическая | `sonnet` | `sonnet` |
-| `AGENT_TOOLS_READONLY` | набор инструментов решающего агента | `Read, Grep, Glob, WebSearch` | то же |
-| `DOCS_MCP` | чем проверяются версии и API библиотек | `MCP-сервер документации` | то же |
-| `STOP_TOPICS` | блок: перечень тем, которые агент не предлагает | список тем | список тем |
-| `DECIDER_AGENT` | имя решающего агента; оно же имя файла | `solution-architect` | `solution-architect` |
-| `DECIDER_DESCRIPTION` | строка `description` во фронт-маттере | по чему Claude выбирает агента | то же |
-| `DECIDER_INPUT_FALLBACK` | блок: таблица «чего нет в задании → что открыть» | таблица из двух колонок | то же |
-| `DECIDER_OPEN_CHOICES` | блок: перечень незакрытых выборов | список пунктов | список пунктов |
-| `EXECUTOR_N_NAME` | имя агента-исполнителя N (N = 1 или 2); оно же имя файла | `backend-architect` | `api-developer` |
-| `EXECUTOR_N_DESCRIPTION` | строка `description` во фронт-маттере. **По ней Claude выбирает, кому делегировать** — писать конкретно, через дело, а не через должность | `Implement models, migrations and data access after schema approval.` | `Implement HTTP routes, request schemas and validation.` |
-| `EXECUTOR_N_MODEL` | модель этого агента | `opus` | `sonnet` |
-| `EXECUTOR_N_TOOLS` | набор инструментов | `Write, Read, Edit, Grep, Glob, Bash` | то же |
-| `EXECUTOR_N_ROLE_LINE` | первая фраза промпта: кто он и что не делает | `Implement backend only. Leave technology choices and frontend unchanged.` | `Implement HTTP only. Leave database schema and migrations unchanged.` |
-| `EXECUTOR_N_SCOPE` | строка: его часть работы | `data model, migrations, API` | `HTTP routes and schemas` |
-| `EXECUTOR_N_INPUT_FALLBACK` | блок: таблица «чего нет в задании → что открыть». Только то, что нужно этому агенту | `missing contract → openapi.yaml · missing example → nearest working module` | то же |
-| `EXECUTOR_N_STACK` | блок: его часть стека, дословно из решения. Не пересказывать — расхождение с `DECISIONS_FILE` агент не заметит | `Python 3.12 · SQLAlchemy 2 · Alembic · SQLite` | `Node 22 · Fastify 5 · Zod` |
-| `EXECUTOR_N_IRREVERSIBLE` | блок: перечень необратимого — агент это **предлагает, а не применяет**. Граница безопасности: пусто или невпопад значит, что применит | `editing or deleting applied migrations, changing production schemas, dropping tables` | `breaking API contracts, removing response fields, changing error codes` |
-| `EXECUTOR_N_DUTIES` | блок: что делать, по пунктам — порядок работы и чем проверяет себя | `список пунктов: где заводить модель, как писать миграцию, каким тестом крыть` | `список пунктов: где маршрут, где схема, каким тестом крыть` |
-| `EXECUTOR_N_WRITE_ALLOWED` | строка: что ему можно писать | `source, migrations, tests` | `source and tests` |
-| `EXECUTOR_N_EXTRA_STOP_TOPICS` | блок: дополнительные стоп-темы. Нет — пустая строка | пусто | пусто |
-| `EXECUTOR_N_BASH_EXTRA` | блок: особые правила Bash. Нет — пустая строка | `Run tests only via ./scripts/test.sh` | пусто |
-| `AGENT_OWNERSHIP_TABLE` | блок: таблица «агент · задачи · пишет код · модель» | — | — |
-| `AGENT_ROUTING_TABLE` | блок: таблица «ситуация → агент» для скилла `product-workflow` | — | — |
-| `MODEL_ASSIGNMENT_RATIONALE` | блок: почему каждому агенту такая модель | — | — |
+| Model field | Default model | Effort field | Default effort |
+| --- | --- | --- | --- |
+| `CODEX_DECIDER_MODEL` | `gpt-6.3-astra` | `CODEX_DECIDER_REASONING_EFFORT` | `high` |
+| `CODEX_EXECUTOR_N_MODEL` | `gpt-6.2-sol` | `CODEX_EXECUTOR_N_REASONING_EFFORT` | `high` |
+| `CODEX_VERIFIER_MODEL` | `gpt-6.2-sol` | `CODEX_VERIFIER_REASONING_EFFORT` | `high` |
+| `CODEX_REVIEWER_MODEL` | `gpt-6.3-astra` | `CODEX_REVIEWER_REASONING_EFFORT` | `high` |
 
-## Прочее
+### Claude Code
 
-| Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
-|---|---|---|---|
-| `COMMENT_MAX_LINES` | предел длины комментария в коде | `2` | `2` |
-| `REPORT_LANG` | Пустое поле или пропуск — язык текущего диалога. Явное значение задаёт только язык отчётов субагентов. | пусто | пусто |
-| `MARKER_LANG` | язык маркеров в коде | `английский` | `English` |
-| `HEAVY_DOCS_RULE` | блок: какие доки дороги и как их читать | `Большие доки — только Grep.` | то же |
-| `REFERENCE_DOCS_TABLE` | блок: таблица «файл · когда читать» | таблица | таблица |
-| `MCP_NOTE` | строка: что подключено через MCP | `Ничего не подключено.` | то же |
-
-Старые значения `TEST_INVOCATION` с `${RUNNER_ARGS}` поддерживаются для
-совместимости. Для новых проектов используй `"$@"`.
+| Field | What to supply |
+| --- | --- |
+| `MODEL_HIGH` | Model for the decider and reviewer |
+| `MODEL_LOW` | Model for the verifier |
+| `AGENT_TOOLS_READONLY` | Tools available to the decider, verifier and reviewer, such as `Read, Grep, Glob` |
+| `EXECUTOR_N_MODEL` | Model for this implementer, or `inherit` |
+| `EXECUTOR_N_TOOLS` | Comma-separated tool list for the implementer |
+| `AGENT_OWNERSHIP_TABLE` | Role, responsibilities, write authority and model for the agent directory guide |
+| `MODEL_ASSIGNMENT_RATIONALE` | Why these models fit the roles |
+| `MARKER_LANG` | Language for code markers in the agent directory guide |

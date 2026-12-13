@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1390" width="1080" height="1390" role="img" aria-labelledby="title desc">
 <title id="title">HARNESS agent selection</title>
-<desc id="desc">Main skips epic planning for small changes and records the test baseline before code edits. For epics, Main identifies expected behavior and dependencies, resolves open questions, and creates a technical plan. Main then works alone or assigns one or two implementers. After testing, Main chooses direct acceptance, focused verification, or independent review. Conflicting evidence can trigger a one-time escalation.</desc>
+<desc id="desc">Main skips epic planning for small changes and records the test baseline before code edits. For epics, Main identifies expected behavior and dependencies, resolves open questions, and creates a technical plan. Main then works alone or assigns one or two implementers. After testing, Main chooses direct acceptance, focused verification, or independent review. Conflicting evidence or competing causes can trigger a one-time escalation.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path fill="#4e657b" d="M0 0L7 4L0 8Z"/></marker></defs>
 <rect width="1080" height="1390" fill="#f5f8fc"/>
 <g font-family="DejaVu Sans, sans-serif">
@@ -44,8 +44,8 @@
 <rect x="722" y="277" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
 <text x="880" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">INDEPENDENT TASKS</text>
 <text x="880" y="337" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">2 × Sol 6.2 High</text>
-<text x="880" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Agents agree on the contract</text>
-<text x="880" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">and edit separate files.</text>
+<text x="880" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Main sets the contract.</text>
+<text x="880" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Agents edit separate files.</text>
 <path d="M200 411v20H880v-20" stroke="#4e657b" stroke-width="2" fill="none" marker-end="none"/>
 <path d="M540 411V454" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
 <rect x="42" y="455" width="996" height="100" rx="14" fill="#dbf1ed" stroke="none" stroke-width="2"/>
@@ -78,7 +78,7 @@
 <text x="540" y="846" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Return defects to the owner. Keep blocked tasks open.</text>
 <text x="540" y="872" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Log the verified outcome. Update the plan for tracked work.</text>
 <rect x="42" y="926" width="996" height="172" rx="14" fill="#e9e4fc" stroke="none" stroke-width="2"/>
-<text x="66" y="960" text-anchor="start" font-weight="700" font-size="16" fill="#6244a2">AT ANY STEP  /  ONLY WHEN EVIDENCE CONFLICTS</text>
+<text x="66" y="960" text-anchor="start" font-weight="700" font-size="16" fill="#6244a2">AT ANY STEP  /  CONFLICTING EVIDENCE OR COMPETING CAUSES</text>
 <text x="66" y="1000" text-anchor="start" font-weight="700" font-size="25" fill="#172f49">Reviewer  /  Astra 6.3 XHigh for one investigation</text>
 <text x="66" y="1035" text-anchor="start" font-weight="400" font-size="18" fill="#435970">Give the reviewer competing explanations and verified facts. Ask for a test that distinguishes them.</text>
 <text x="66" y="1063" text-anchor="start" font-weight="400" font-size="18" fill="#435970">Main runs the test, checks the conclusion, and returns to the interrupted step.</text>

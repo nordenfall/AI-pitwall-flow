@@ -1,106 +1,131 @@
-# Адаптация под новый проект
+# Configure HARNESS for a project
 
-Для настройки через диалог открой HARNESS в Codex или Claude Code и
-вызови `$setup-harness` или `/setup-harness` с параметрами `--target`
-и `--agent`. Примеры вызова есть в [HARNESS.md](HARNESS.md#установка).
-Остальные шаги ниже подходят для ручной настройки и проверки.
+[Chat setup](HARNESS.md#install-from-chat) prepares the installer values for
+you. For a terminal installation, run the commands below from the HARNESS
+repository. Use a separate target directory for your application.
 
-## Заполни значения и проверь состав
-
-Сгенерируй список полей для выбранного клиента с помощью
-`--list-keys`. Справочник полей и примеры есть в [placeholders.md](placeholders.md).
-В файле значений строки имеют вид `KEY=значение`. Многострочный блок можно
-записать в отдельный файл и передать как `KEY=@путь/к/файлу`. Путь считается от
-файла значений. При интерактивном вводе путь считается от рабочего каталога.
-
-Для команд укажи реальные вызовы тестов и линта проекта. Например,
-`TEST_INVOCATION=uv run pytest "$@"`. Держи `PROJECT_CONTEXT` коротким, так как
-он входит в инструкции Main и всех субагентов. Согласно [схеме работы](WORKFLOW.md) раздели
-области работы двух исполнителей. Перечисли их и роли `verifier` и `reviewer`
-в `AGENT_ROUTING_TABLE`.
-
-Запусти установку с `--dry-run` и посмотри список файлов. Затем повтори команду
-без этого флага. Если нужный файл уже есть, установщик сохраняет его. Сведи
-содержимое вручную, например добавь импорт `@AGENTS.md` в свой `CLAUDE.md` и
-объедини нужные хуки с существующими настройками клиента.
-
-Сохранённые значения лежат в `.harness.values`, многострочные — в
-`.harness-values/`. Добавь эти пути в локальный exclude Git или в
-`.gitignore` проекта, если значения нужны только тебе. Для Claude Code
-локальный allow-list хранится в `.claude/settings.local.json`.
-
-## Наполни план и проверь команды
-
-Заполни файл целей проверяемыми критериями приёмки. Для небольшой задачи
-этого достаточно. Для крупных задач заведи эпики в Backlog. Подтаски удобно
-раскрывать в момент, когда берёшь эпик. Заголовки разделов должны совпадать
-с теми, которые заданы в значениях установки.
-
-Из корня проекта прогони команды.
+## Prepare the values
 
 ```bash
-./scripts/test.sh
-./scripts/lint.sh
-python3 scripts/check_harness_indexes.py
+./init.sh --agent both --list-keys > my.values
 ```
 
-Команда тестов должна возвращать код прогонщика и принимать составные
-аргументы, например `-k 'api and auth'` для pytest. Для проверки интеграции
-открой новый сеанс в каждом установленном клиенте и проверь, что агент
-находит `AGENTS.md`, нужный план и строку `[>]`. В Codex предварительно
-подтверди проектные хуки через `/hooks` или настройки приложения.
+Choose `codex` or `claude` in place of `both` for one client. Use the same
+selection for the preview and installation. The [example file](harness.values.example)
+lists both clients' fields. The [reference](placeholders.md) explains each field.
 
-## Добавь второй клиент в существующий проект
+- Enter one `KEY=value` per line. For a multiline block, use
+  `PROJECT_CONTEXT=@context.txt`. Paths after `@` are relative to the values
+  file, or to the working directory at an interactive prompt. For literal
+  strings beginning with `@` use `--values-json`.
+- Keep the project summary short. Main and every role receive it. Write role
+  descriptions, routing rules and internal instructions in English.
+- Choose distinct project-relative paths for the four records and three
+  archives. The installer checks all seven paths and creates the four active
+  files. Use exact level-two headings, including `## `, for section fields.
+- Give the implementers distinct scopes and write permissions. Assign shared
+  files to one owner. Include the decider, both implementers, verifier and
+  reviewer in routing. Describe when Main should handle the task directly.
+- Configure real test and lint commands. The installer embeds command values
+  in executable scripts, so review them before use. A missing check should
+  explain the gap and return a nonzero status.
 
-Используй тот же `--target` и `--agent` второго клиента. Пути берутся из
-`.harness.values`. Если файла значений нет, укажи существующие пути явно.
+For example, a Python project using pytest and Ruff might use these entries.
 
-У старой установки правила могли быть изменены прямо в `CLAUDE.md`. При
-подключении Codex перенеси общие проектные правила в `AGENTS.md`, а
-`CLAUDE.md` сведи с шаблоном импорта из `templates/agents/claude/CLAUDE.md`. Существующие
-хуки и определения агентов сохраняются. Если хочешь перевести Claude на
-общие скрипты, перенеси регистрации из
-`templates/agents/claude/.claude/settings.json`, подставив
-`HOOK_RUNNER`. Не подключай обе версии одного хука одновременно.
+```ini
+TEST_INVOCATION=uv run pytest "$@"
+TEST_DEFAULT_ARGS=-q
+LINT_CHECK_INVOCATION=uv run ruff check .
+LINT_FIX_INVOCATION=uv run ruff check --fix .
+```
 
-При смене клиента оставь в плане фактический результат проверки и следующий
-шаг. Следующий агент начинает со строки `[>]` в том же рабочем дереве.
+## Preview and install
 
-## Обновление инструкций
+```bash
+./init.sh --target "/path/to/project" --agent both --values my.values --dry-run
+./init.sh --target "/path/to/project" --agent both --values my.values
+```
 
-Проекты с раздельными задачами и прогрессом используют прежние настройки.
-Убери `--profile` из старых команд. Повтори `./init.sh --target /path/to/repo`,
-чтобы добавить недостающие файлы. Установщик уберёт устаревшую метку
-`HARNESS_PROFILE=product` из настроек и сохранит существующие файлы проекта.
+Review any files marked for preservation. Merge the relevant rules into
+existing instructions and combine hook registrations without duplicating
+commands. Keep `@AGENTS.md` in Claude's entry point. If saved settings are
+local, exclude `.harness.values` and `.harness-values/` from version control.
 
-Чтобы получить обновлённые правила, собери чистую установку во временном
-каталоге с теми же значениями. Сравни `AGENTS.md`, инструкции исполнителей,
-скилл `product-workflow` и `scripts/check_harness_indexes.py`. Перенеси изменения
-с учётом локальных правил. Сохрани заголовки индексов и имеющиеся архивы.
-В `CLAUDE.md` оставь импорт `@AGENTS.md`. Запусти проверку индексов.
+## Verify the target
 
-## Миграция единого плана
+1. Open the target. Check the goals and acceptance criteria. Add larger items
+   to the backlog and expand only the active epic. A standalone fix can go
+   directly to implementation.
+2. Run `./scripts/test.sh` with no arguments. Confirm the wrapper returns
+   the runner's exit status. Try a supported filter with spaces, such as
+   `./scripts/test.sh -k 'api and auth'` for pytest. Explicit arguments
+   replace the default arguments.
+3. Run `./scripts/lint.sh` and `python3 scripts/check_harness_indexes.py`.
+   The lint wrapper uses the fix command only with `--fix`.
+4. Open a fresh session in each installed client. Confirm it finds the shared
+   instructions and can resume an existing `[>]` checkpoint. Approve project
+   hooks in Codex and check the registrations in both clients.
 
-Если в сохранённых настройках есть `PLAN_FILE` или `HARNESS_PROFILE=light`,
-установщик останавливается до записи. Старый план объединяет данные, для которых
-теперь нужны разные файлы. Порядок переноса следующий.
+## Add another client
 
-1. Сохрани резервную копию проекта, включая скрытые настройки и файлы вне Git.
-   Сгенерируй значения через `./init.sh --agent both --list-keys`, выбрав нужного
-   клиента. Перенеси команды, стек и настройки из старого проекта. Назначь две
-   области ответственности исполнителей.
-2. Создай установку в отдельном пустом каталоге через `--target` и `--values`.
-   Перенеси цель и критерии в файл целей, чеклист с отметками, открытые вопросы
-   и обе строки текущей отметки `[>]` в файл задач, журнал фактов в прогресс.
-3. Сохрани даты и обоснования прежних решений. Присвой записям ID и укажи
-   одинаковый статус в индексе и теле. Для каждой ошибки перенеси краткую
-   запись в индекс прогресса и полный разбор с той же датой в архив прогресса
-   под заголовок `PITFALLS_FULL_SECTION`.
-4. Проверь результат в отдельном каталоге через
-   `python3 scripts/check_harness_indexes.py`. Сверь данные с оригиналом.
-   Перенеси подготовленные записи, `.harness.values` и `.harness-values/`
-   (если есть) в проект. Объедини правила, скрипты, настройки и хуки клиентов
-   с локальными изменениями. Убери определение прежнего исполнителя из каталога
-   активных агентов, сохранив его копию.
-5. Запусти проверку индексов в проекте, проверь продолжение с `[>]` и выполни
-   `./init.sh --target /path/to/repo --dry-run`. Сохрани оригиналы до сверки.
+From the HARNESS repository, select the additional client and the same
+target. For example, to add Codex to a Claude Code installation, run
+
+```bash
+./init.sh --target "/path/to/project" --agent codex --dry-run
+./init.sh --target "/path/to/project" --agent codex
+```
+
+Supply any missing client-specific fields at the prompt or through a values
+file. Use `--list-keys` with the same target and client to inspect the field
+list. It is a template, so avoid replacing saved values with blank entries.
+Once both clients are installed, the saved client selection is `both`.
+Keep shared constraints in `AGENTS.md`. Before switching clients, update
+completed work and the next step under `[>]`.
+
+## Update an installation
+
+For projects with separate task and progress files, remove the retired
+`--profile` option from saved commands. Run `./init.sh --target "/path/to/project"`
+to add missing files. The installer removes the old `HARNESS_PROFILE=product`
+metadata entry and preserves local instructions and project records.
+
+To compare updated templates with your installed versions, render a reference
+copy in an empty directory outside the project. For an existing two-client
+installation, use the saved values file at its original location so its
+relative references still resolve.
+
+```bash
+./init.sh --target "/path/to/empty-reference" --agent both --values "/path/to/project/.harness.values"
+```
+
+Compare Main's instructions, role definitions, installed skills, scripts and
+hook registrations. Merge relevant changes while preserving project-specific
+rules, configured headings, IDs, history and archives. Run the target checks
+again. To rename a record or change its format, update the files, references,
+checker and saved settings together.
+
+## Migrate a combined plan
+
+A saved `PLAN_FILE` or `HARNESS_PROFILE=light` indicates an older single-plan
+installation. The installer stops before writing. Migration requires separating
+the existing records.
+
+1. Back up the project, including hidden settings and untracked files.
+   Generate new values with `--list-keys` **without the old target**. Reuse the
+   stack, commands and relevant role settings. Define both implementer scopes.
+2. Install into a separate empty directory. Move goals and acceptance criteria
+   into the goals file. Transfer the checklist, statuses, open questions and
+   both checkpoint fields into tasks. Copy dated facts into progress.
+3. Give each decision an ID. Preserve the date and rationale, and use the
+   same status in the index and body. For each pitfall, add a summary to
+   progress and a full account with the same date under the configured
+   `PITFALLS_FULL_SECTION` heading in the progress archive.
+4. Run `python3 scripts/check_harness_indexes.py` in the prepared directory
+   and compare the migrated entries with the originals. Transfer the records
+   and new saved settings, including `.harness-values/` if present. Merge
+   instructions, skills, scripts, roles and client settings. Retain a backup
+   of the former implementer outside the active agents directory.
+5. Verify the target checks and checkpoint. From the HARNESS repository,
+   run `./init.sh --target "/path/to/project" --dry-run` to confirm the new
+   layout is recognized before retiring the backup.

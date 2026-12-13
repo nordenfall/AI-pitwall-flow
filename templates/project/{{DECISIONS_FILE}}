@@ -1,32 +1,33 @@
-# DECISIONS
+# Decisions
 
-Что выбрали и почему. Защита от переизобретения в новой сессии.
+Record non-obvious choices and the rationale needed to revisit them. Keep
+each summary within ten lines. Put implementation tasks in `{{TASKS_FILE}}`.
+Before shortening a decision, save its full text under the same ID in
+`{{DECISIONS_ARCHIVE_FILE}}`. Create the archive on first use.
 
-Тезисно. Одно решение — до 10 строк. Записывать, только когда выбор был
-неочевиден.
+## Record a decision
 
-Формат:
+Add an index row and a level-two decision heading together. Use the same
+ID and status in both. The allowed statuses are `proposed`, `accepted` and
+`superseded by {{DECISION_PREFIX}}NNN`. Use digits in place of `NNN`.
 
+```text
+{{DECISION_PREFIX}}001 · <topic> · accepted
+
+## {{DECISION_PREFIX}}001  <topic> — accepted, YYYY-MM-DD
+Decision: <chosen option>
+Rationale: <one or two sentences>
+Open: <omit when resolved>
 ```
-## {{DECISION_PREFIX}}NNN  Заголовок — статус, дата
-Решение: что выбрали.
-Почему: причина в одну-две фразы. Альтернатива — внутри фразы: «вместо X, потому что Y».
-Открыто: незакрытый хвост, если есть. Нет — строку не писать.
-```
 
-Статусы: `accepted` · `proposed` · `superseded by {{DECISION_PREFIX}}NNN`.
-
-Подробные разборы и отвергнутые варианты сюда не писать. Инструкции исполнителю —
-тоже: их место в промпте агента или в `{{TASKS_FILE}}`.
-Полные версии решений до сокращения — `{{DECISIONS_ARCHIVE_FILE}}`, читать только
-при попытке пересмотреть решение.
+For a revision, assign a new ID and update the previous status in both
+places. Preserve the original rationale. Run `python3 scripts/check_harness_indexes.py`
+after changes.
 
 ---
 
 {{INDEX_SECTION}}
 
-Номер · тема · статус. Найди в индексе нужную тему или номер и прочитай
-тело решения по этому номеру.
-Пометка «отработано» — решение о правилах приёмки подтаски, которая давно закрыта:
-тело держим ради истории, в работе оно не нужно. `superseded by` — перекрыто целиком,
-идти сразу по указанному номеру.
+Search by topic or ID. Read the matching body and follow any replacement ID.
+Consult the archive only when revisiting a decision. Add index rows here,
+before the first decision heading.

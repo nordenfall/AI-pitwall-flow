@@ -18,7 +18,7 @@ $setup-harness --target "/path/to/my project" --agent codex
 
 Read flags in any order from the Codex message or Claude Code arguments.
 Allow omissions, task details and preview-only requests. Honor explicit choices
-without asking again. Stop for unknown flags, conflicts or missing or invalid values.
+without asking again. Stop for unknown flags, missing values, invalid choices or conflicts.
 Pass paths as single arguments. Never execute user input as shell code.
 
 - `--target` or path in prose must identify a separate project. Ask if missing.
@@ -46,8 +46,9 @@ Pass paths as single arguments. Never execute user input as shell code.
    testable criteria and section references. Ask which source governs only for
    unresolved conflicts between equally relevant sources.
 4. Suggest commands and roles based on evidence. Bundle essential gaps in one
-   question, including unspecified client and, for empty projects, goal,
-   stack and checks as needed. Wait for required answers. Otherwise proceed.
+   question. Reuse saved clients when the request omits them. For a new project,
+   clarify the client, goal, stack and checks as needed. Wait for required
+   answers. Otherwise proceed.
 
 ## Configure
 
@@ -57,17 +58,19 @@ state formats and headings. Use documented defaults where missing.
 
 - Write generated agent instructions, role descriptions and routing rules in
   concise English. Preserve project data, file names, commands and verbatim decisions.
-  For new state files, choose missing `*_SECTION` headings in the conversation
-  language. Keep existing headings. Leave `REPORT_LANG` blank unless the user
-  explicitly sets a report language. Never pin the setup language for later work.
+  For new records, use full level-two Markdown headings for `*_SECTION`
+  values in the conversation language. Keep existing headings. Leave
+  `REPORT_LANG` blank unless the user explicitly sets a report language.
+  Never pin the setup language for later work.
 - Describe existing MCP servers only. Leave server configuration and tool
   permissions unchanged. If no documentation server is available, use official
   documentation as the source for `DOCS_MCP`.
 - Use actual test wrappers. If a check is missing, confirm the gap and supply
   a command that explains it and exits nonzero.
 - Define a decider and two implementers with distinct scopes.
-  Reserve read-only roles `verifier` for focused risks and `reviewer` for independent
-  review or expert analysis. Include both in routing.
+  Keep the decider, `verifier` and `reviewer` read-only. Route focused risks to
+  `verifier` and independent review or expert analysis to `reviewer`. Include
+  direct work by Main and all five subagents in routing.
 - Claude supports `inherit`. Map requested Codex role settings independently to
   `CODEX_*_MODEL` and `CODEX_*_REASONING_EFFORT`, including review roles.
   Keep nonempty defaults on fresh installs unless overridden. Explicit blanks

@@ -1,91 +1,60 @@
-# Sub-agents
+# Project agents for Claude Code
 
-Каждый саб-агент — это отдельный `.md` файл в этой папке с YAML front-matter и системным промптом в теле файла.
+Main chooses whether to delegate using `product-workflow`. Small, clear edits
+can stay with Main. The decider recommends technology for open choices. The
+verifier checks a specific risk. The reviewer independently reviews high-impact
+changes or investigates conflicting evidence. These three roles are read-only.
 
-## Формат файла
-
-```markdown
----
-name: my-agent
-description: Describe when to invoke this agent.
-tools: Read, Grep, Glob   # опционально; если не указано — доступны все инструменты
-model: {{MODEL_LOW}}      # опционально: {{MODEL_HIGH}} | {{MODEL_LOW}} | inherit
----
-
-Define scope, steps, limits and output. Use the conversation language unless configured otherwise.
-```
-
-## Пример
-
-```markdown
----
-name: test-runner
-description: Use proactively to run tests and fix failures. Invoke after any code change that touches source files.
-tools: Read, Edit, Bash
----
-
-Run relevant tests and fix failures with minimal changes.
-Never edit tests without explicit permission. Report results in the conversation language.
-```
-
-## Как добавить нового агента
-
-1. Создать файл `<name>.md` в этой директории.
-2. Заполнить `name`/`description` — по `description` Claude решает, когда делегировать задачу этому агенту.
-3. При необходимости ограничить `tools` — по умолчанию агент получает доступ ко всем инструментам сессии.
-4. Скопировать в промпт правило из раздела `## Indexed records` файла `AGENTS.md`.
-   Для исполнителя также перенести общий контракт из раздела ниже.
-
-## Кто чем владеет
+## Ownership
 
 {{AGENT_OWNERSHIP_TABLE}}
 
-## Модель
+## Models
 
-Поле `model:` во фронт-маттере — постоянная модель агента.
-
-Принцип раскладки: `{{MODEL_HIGH}}` там, где ошибка размножается по коду и всплывает
-поздно, `{{MODEL_LOW}}` — где работа механическая и проверяется одной командой.
+The decider and reviewer use `{{MODEL_HIGH}}`. The verifier uses `{{MODEL_LOW}}`.
+Each implementer's front matter specifies its own model.
 
 {{MODEL_ASSIGNMENT_RATIONALE}}
 
-Разовое переопределение — параметр `model` в вызове агента, файл при этом не
-меняется. Main выбирает проверку по риску и фактам. Одного неудачного запуска
-недостаточно для эскалации.
+## Add a role
 
-## Общий контракт
+Use `/add-subagent` or create `<name>.md` here. Choose an unused name and
+describe when Main should call the agent. Grant only the tools it needs.
+For example, a read-only role could start with this definition.
 
-Этот контракт относится к исполнителям. Для выбора технологий и проверок
-действуют отдельные инструкции соответствующих ролей.
+```markdown
+---
+name: coverage-checker
+description: Check a named acceptance criterion for missing test coverage on request.
+tools: Read, Grep, Glob
+model: inherit
+---
 
-- **Контекст**: что за проект. Списка «что вне охвата» в файле агента нет
-  намеренно — такой список устаревает молча. Охват задаёт `{{TASKS_FILE}}`,
-  раздел `{{ACTIVE_SECTION}}`.
-- **Источник входных данных**: агент работает по тому, что положил в задание
-  главный тред (формат задания — в скилле `product-workflow`). Файлы читает только по
-  откату, когда поле задания пустое или противоречит коду, и называет в отчёте,
-  что пришлось дочитать. `AGENTS.md` агенты не читают — его содержимое продублировано
-  в инструкциях соответствующей роли.
-- **Границы полномочий.** Необратимые действия исполнитель только предлагает.
-  Новые зависимости, публичные сигнатуры и внешние контракты требуют явного
-  согласования с Main.
-- **Тесты.** Используй исходный результат от Main. При его отсутствии запусти
-  `./scripts/test.sh` до изменений, если разрешено. Для непокрытого поведения
-  сначала воспроизведи сбой тестом. Сомнения в тесте разбери отдельно.
-- **Нехватка данных**: не останавливаться, работать под допущением, ставить
-  `{{ASSUMPTION_MARKER}}` рядом с кодом и дублировать в отчёте.
-- **Доказательства**: утверждение о существующем коде — только со ссылкой
-  `файл:строка`, полученной чтением. Нет ссылки — писать «не проверено».
-- **Право на запись**: исходники можно; `{{TASKS_FILE}}`, `{{PROGRESS_FILE}}`,
-  `{{DECISIONS_FILE}}`, `AGENTS.md`, `{{DOCS_DIR}}/*` — только чтение, обновляет
-  главный тред.
-- **Bash**: {{BASH_ALLOWED}}. Запрещены: {{BASH_FORBIDDEN}}. Нужное складывать
-  в «Проверку».
-- **Стоп-темы**: {{STOP_TOPICS}}
-- **Формат отчёта**: четыре раздела с заголовками на языке отчёта — Сделано
-  (`файл:строка`) · Допущения · Требует решения · Проверка (команда, PASS, FAIL
-  или NOT RUN, результат и непроверенные критерии).
+Read-only. Match the supplied criterion to tests. Report uncovered cases and
+evidence with path and line in the conversation language supplied by Main.
+```
 
-Маркеры в коде — на языке {{MARKER_LANG}}, язык отчётов задают инструкции роли.
+Copy the Indexed records rule from `AGENTS.md` into the new prompt. Include
+the following contract for implementers. Keep the guide and role files in
+sync when the contract changes.
 
-Меняешь общий контракт — правь во всех файлах агентов и в этом разделе.
+## Implementer contract
+
+- Follow Main's assignment and the role's write limits. Tracked work lives in
+  `{{TASKS_FILE}}` under `{{ACTIVE_SECTION}}`. Use fallback documents only for
+  missing inputs or conflicts with code. Name those sources in the report.
+- Reuse Main's baseline. If missing, run `./scripts/test.sh` before edits
+  when permitted. For uncovered behavior, write a failing test first within
+  scope. Investigate suspect tests separately.
+- Propose irreversible actions to Main. New dependencies, public signatures
+  and external contract changes require explicit authorization in the assignment.
+- Keep project records, `AGENTS.md`, `CLAUDE.md` and `{{DOCS_DIR}}/*` read-only.
+  Send proposed updates to Main for `{{PROGRESS_FILE}}` and `{{DECISIONS_FILE}}`.
+- Flag assumptions with `{{ASSUMPTION_MARKER}}` at the point of use. Use
+  {{MARKER_LANG}} for code markers. Cite inspected `path:line` for code claims
+  or mark them unverified.
+- Allowed commands — {{BASH_ALLOWED}}. Forbidden commands — {{BASH_FORBIDDEN}}.
+  Leave blocked checks for Main. Excluded topics — {{STOP_TOPICS}}.
+- Report changes, assumptions, open decisions and verification in four
+  sections. Localize the headings in the report language. Include commands,
+  `PASS`, `FAIL` or `NOT RUN`, actual outcomes and any unchecked criteria.

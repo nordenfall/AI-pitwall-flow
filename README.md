@@ -6,7 +6,7 @@ in English. Replies and new project records follow the language you use in
 the conversation. If you switch languages, updates follow your lead. Existing
 history, section names, and tracking markers stay intact.
 Chat setup localizes new project records. Running `init.sh` directly uses the
-bundled templates and your configured headings for the initial files.
+bundled English templates and your configured headings for the initial files.
 
 ## Quick start
 
@@ -87,7 +87,7 @@ CODEX_REVIEWER_MODEL=gpt-6.3-astra
 CODEX_REVIEWER_REASONING_EFFORT=high
 ```
 
-See the [role settings reference](placeholders.md#%D0%B0%D0%B3%D0%B5%D0%BD%D1%82%D1%8B) for details.
+See the [role settings reference](placeholders.md#agent-roles) for details.
 
 Once you've filled in `my.values`, run the installer.
 
@@ -109,11 +109,11 @@ reading matching records.
 
 Remove the old profile flag from saved commands. Projects with separate task
 and progress files can reuse their saved settings. For older projects with
-one combined plan, follow the [migration guide](CUSTOMIZE.md#миграция-единого-плана)
+one combined plan, follow the [migration guide](CUSTOMIZE.md#migrate-a-combined-plan)
 before running the installer.
 
 Setup preserves existing instructions, hooks, role definitions and plans.
-To adopt the new rules, [merge the updated instructions](CUSTOMIZE.md#обновление-инструкций)
+To adopt the new rules, [merge the updated instructions](CUSTOMIZE.md#update-an-installation)
 with your local changes.
 
 [Installation and commands](HARNESS.md) · [Project setup](CUSTOMIZE.md)

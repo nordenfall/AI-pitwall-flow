@@ -1,4 +1,4 @@
-# Значения подстановки, записанные init.sh при установке харнесса.
+# Local settings saved by the HARNESS installer.
 .harness.values
 .harness-values/
 .harness-value-*.txt

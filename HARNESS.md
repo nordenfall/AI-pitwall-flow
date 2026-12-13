@@ -1,160 +1,141 @@
-# Agent harness
+# Installing HARNESS
 
-Шаблоны проектных инструкций, файлов состояния, сабагентов и хуков для Claude
-Code и Codex. Оба клиента работают с одними правилами в `AGENTS.md` и одними
-файлами состояния.
+HARNESS installs shared instructions and project records for Codex and
+Claude Code. One installation supports anything from a single fix to a
+multi-session epic. See [how Main selects agents and review](WORKFLOW.md).
 
-## Как устроена работа
+Use Bash and Python 3.9 or later on Linux or macOS. Choose a target directory
+outside this repository. Neither directory may contain the other. Codex hook
+commands use the target's Git root.
 
-У Codex и Claude Code [единая схема работы](WORKFLOW.md). Небольшую правку
-с ясной проверкой Main делает сам и записывает результат в журнал. Для эпика
-он определяет ожидаемое поведение и зависимости, затем планирует реализацию
-и проверки. Правила планирования и приёмки находятся в скилле `product-workflow`.
+## Install from chat
 
-Установщик создаёт четыре файла для целей, задач, прогресса и решений.
-Архивы Main создаёт при первой записи. При смене сессии или клиента агент
-продолжает работу со строки `[>]` в плане. Для поиска решений и известных
-проблем он сначала смотрит индекс, затем читает подходящие записи.
-
-Главный агент может выполнить задачу сам или подключить одного или двух
-исполнителей. Роль `verifier` проверяет конкретные гипотезы, а `reviewer`
-проводит независимое ревью или экспертный разбор. Исполнители сообщают
-результат проверки и причину пропуска.
-
-## Язык проекта
-
-Главный агент отвечает и ведёт файлы проекта на языке
-текущего диалога. Например, если после обсуждения на русском продолжить
-на английском, следующую запись в журнал агент добавит на английском.
-История, названия существующих полей, заголовки индексов и маркеры
-сохраняются. Явное указание пользователя имеет приоритет.
-
-При установке через чат `setup-harness` адаптирует новые файлы состояния
-к языку диалога. При прямом вызове `init.sh` диалог недоступен. В этом случае
-начальный текст берётся из шаблонов, а заголовки разделов — из переданных
-настроек. Когда работа продолжится в чате, новые записи последуют его языку.
-
-Внутренние инструкции остаются на английском. Пустой `REPORT_LANG` означает,
-что главный агент передаёт субагентам язык текущего диалога при каждом вызове.
-Явное значение меняет только язык их отчётов.
-
-## Установка
-
-Открой репозиторий **HARNESS** в агенте. Введи команду в чате клиента.
+Open this repository in your client. Use the first command in Codex or
+the second in Claude Code.
 
 ```text
 $setup-harness --target "/path/to/my project" --agent codex
 /setup-harness --target "/path/to/my project" --agent claude
 ```
 
-Первая строка для Codex, вторая для Claude Code. Параметр `--agent` выбирает
-интеграцию в целевом проекте. Допустимы `codex`, `claude` и `both`.
-Параметры можно опустить или дополнить описанием задачи. Агент посмотрит
-проект, уточнит недостающее и сам соберёт параметры установщика.
+The `--agent` option selects the target integration. Use `both` to install both
+clients. Include the task and any role or effort preferences in the request.
+For a preview, ask the skill to show the installation plan without writing files.
 
-Нужны Bash и Python 3.9+ на Linux или macOS. Для проектных хуков Codex
-нужен Git в целевом репозитории.
+The [setup skill](.agents/skills/setup-harness/SKILL.md) inspects project
+rules, manifests, checks and product documents. It looks for requirements
+and acceptance criteria in a specification or relevant README sections.
+For a single task, describe the outcome and how to verify it. The skill fills
+a new goals file and proposes additions to existing goals in chat.
 
-### Цели и критерии из документации проекта
-
-`setup-harness` ищет PRD, продуктовые спецификации и ТЗ в целевом проекте.
-Если отдельного документа нет, он смотрит продуктовые разделы README.
-Цели и критерии приёмки попадают в новый файл целей. Для отдельной задачи
-достаточно описать ожидаемый результат в чате. Существующие записи сохраняются.
-
-Укажи `--product-doc`, чтобы выбрать конкретный источник. Путь можно
-задать относительно `--target` или абсолютным путём.
+Use `--product-doc` in chat to choose a source explicitly. The path can be
+absolute or relative to the target. This option belongs to the skill.
 
 ```text
 $setup-harness --target "/path/to/project" --agent both --product-doc "docs/Product Brief.md"
 ```
 
-`--product-doc` поддерживают `$setup-harness` в Codex и `/setup-harness`
-в Claude Code. Чтение продуктовых документов происходит в скилле.
+## Install from the terminal
 
-### Установка из терминала
-
-При прямом вызове `init.sh` для нового проекта по умолчанию выбран `claude`.
-Для автоматизации можно передать `--values-json`
-с JSON-объектом, в котором все значения строковые, включая многострочные.
+Run these commands from the HARNESS repository. Fill in the generated file
+using the [configuration guide](CUSTOMIZE.md) and [field reference](placeholders.md)
+before the preview.
 
 ```bash
 ./init.sh --agent both --list-keys > my.values
-# Заполни my.values по placeholders.md.
-./init.sh --target /path/to/repo --agent both --values my.values --dry-run
-./init.sh --target /path/to/repo --agent both --values my.values
+# Edit my.values before continuing.
+./init.sh --target "/path/to/project" --agent both --values my.values --dry-run
+./init.sh --target "/path/to/project" --agent both --values my.values
 ```
 
-Для одного клиента укажи `--agent claude` или `--agent codex`. Если оба уже
-работают в одном репозитории, используй `both` для установки обеих интеграций
-сразу. Добавить второй клиент позже можно повторным запуском с тем же
-`--target` и новым `--agent`. Повторный запуск и `--list-keys` с `--target`
-используют сохранённый клиент, если `--agent` опущен.
-Без `--values` установщик предлагает ввести недостающие поля.
+| Option | Behavior |
+| --- | --- |
+| `--target PATH` | Required for installation and preview. Optional for listing keys. |
+| `--agent codex`, `--agent claude` or `--agent both` | Defaults to the saved clients, or Claude Code on a fresh install. |
+| `--list-keys` | Prints fields for the selected clients. Includes Codex role defaults or saved role settings when available. |
+| `--values FILE` | Reads `KEY=value` lines. Use `@path` for a value stored in another file. |
+| `--values-json FILE` | Alternative to `--values`. Reads a JSON object of literal strings, including multiline text. |
+| `--dry-run` | Validates the rendered templates and lists planned actions without writing to the target. |
 
-Установка добавляет отсутствующие файлы. `--dry-run` проверяет подстановку и
-показывает, какие файлы появятся и какие уже существуют. Если в проекте есть
-свой `AGENTS.md`, `CLAUDE.md`, настройки клиента или скрипты, перенеси нужные
-части шаблонов вручную. При повторной установке `--values` перекрывает
-сохранённые значения для новых файлов. Изменения существующих инструкций и
-переезд файлов состояния выполняются вручную. Для старого единого плана см.
-[инструкцию по миграции](CUSTOMIZE.md#миграция-единого-плана).
+Explicit values take precedence over saved values, then defaults. Missing
+required fields prompt in an interactive terminal and fail in unattended runs.
+Installer messages use English. The installer saves settings in
+`.harness.values` and stores multiline or
+literal `@` values in `.harness-values/`.
 
-## Поддержка клиентов
+A repeat installation adds missing files and refreshes saved settings. It
+preserves existing project files, including modified instructions and hooks.
+See [updating instructions](CUSTOMIZE.md#update-an-installation) and
+[migrating a combined plan](CUSTOMIZE.md#migrate-a-combined-plan).
 
-| Возможность | Claude Code | Codex |
-|---|---|---|
-| Стартовые инструкции | `CLAUDE.md` импортирует `AGENTS.md` | Читает `AGENTS.md` |
-| Сабагенты | Markdown в `.claude/agents/` | TOML в `.codex/agents/` |
-| Добавить роль в чате | `/add-subagent` | `$add-subagent` |
-| MCP | `.mcp.json` | `.codex/config.toml` |
-| Хук ограничения вывода Bash | Да | Да |
-| Хук чтения `Read` | Да | Чтение по диапазонам описано в `AGENTS.md` |
-| Stop-проверка индексов | Да | Да |
+## What gets installed
 
-Для Codex открой проект как доверенный, проверь и подтверди проектные хуки
-через `/hooks` в CLI или в настройках приложения. Убедись, что выбранный
-клиент запускает проектные хуки. [Документация хуков Codex](https://learn.chatgpt.com/docs/hooks)
+| Component | Claude Code | Codex |
+| --- | --- | --- |
+| Entry point | `CLAUDE.md` imports `AGENTS.md` | `AGENTS.md` |
+| Five initial roles | Markdown in `.claude/agents/` | TOML in `.codex/agents/` |
+| Workflow and role creation | `.claude/skills/` | `.agents/skills/` |
+| Hook registrations | `.claude/settings.json` | `.codex/hooks.json` |
+| Initial client configuration | `.mcp.json` | `.codex/config.toml` |
 
-Хук Stop ищет пропуски и дубли ID в индексе и заголовках
-решений. В индексе статус обязателен. Если он указан и в теле решения,
-хук сверяет оба статуса, включая ID после `superseded by`. Для граблей
-сверяется число записей за каждую дату в журнале и архиве. Пока индекс граблей пуст,
-архив может отсутствовать. Если он есть, хук проверяет и его. Хук показывает
-до трёх ошибок. Полный список выводит `python3 scripts/check_harness_indexes.py`.
+Both clients share the same goals, tasks, progress and decisions files.
+Main creates archives when the first record needs one. The installer reserves
+their paths during validation. Existing client configurations stay intact.
+Configure MCP servers and permissions in the client. `MCP_NOTE` and `DOCS_MCP`
+supply text for the instructions.
 
-## Настройки MCP
+## Language and handoffs
 
-Установщик создаёт пустую конфигурацию клиента, если её ещё нет. Существующие
-файлы сохраняются. Серверы и права доступа к их инструментам настраиваются
-отдельно в клиенте. Поля `MCP_NOTE` и `DOCS_MCP` задают текст инструкций.
+Internal instructions use English. Replies and new project prose follow the
+current conversation language unless the user explicitly requests another
+language. Main passes that language to each agent. `REPORT_LANG` overrides
+only subagent reports. Preserve existing history, headings, labels, IDs and
+status tokens when the conversation changes language.
 
-## Добавить сабагента после установки
+Chat setup localizes new records. Terminal setup uses the bundled English
+text and the section headings you supply. In the target project, open a new
+session and give Main a task or ask it to resume the item marked `[>]`.
 
-Вызови `/add-subagent` в Claude Code или `$add-subagent` в Codex. Можно
-сразу описать роль, например «добавь ревьюера тестов для обоих клиентов,
-только на чтение». Skill уточнит недостающее и создаст определение в целевом
-репозитории. Можно добавить несколько ролей.
+## Checks and hooks
 
-Если песочница Codex защищает `.codex/agents/` от записи, skill запросит
-разрешение на конкретный файл или оставит TOML в корне проекта и покажет
-команду для установки вручную.
-[Защищённые пути Codex](https://learn.chatgpt.com/docs/agent-approvals-security#protected-paths-in-writable-roots)
+Run these commands from the target root.
 
-В уже установленном HARNESS повтори `./init.sh --target /path/to/repo`.
-Установщик возьмёт сохранённый клиент и добавит отсутствующий
-skill. При необходимости передай `--agent` явно. Если команда не появилась
-в текущем чате, открой новую сессию в целевом проекте.
+```bash
+./scripts/test.sh
+./scripts/lint.sh
+python3 scripts/check_harness_indexes.py
+```
 
-## Исходники шаблонов
+Trust the project and approve project hooks in Codex before relying on them.
+Check existing registrations if setup preserved a local configuration.
 
-- `templates/project/` — инструкции Main, файлы состояния, проверки и общие хуки.
-- `templates/roles/` — инструкции пяти субагентов.
-- `templates/skills/` — скиллы ведения проекта и добавления субагентов.
-- `templates/agents/` — конфигурация и хуки конкретного клиента. Установщик
-  оформляет общие тексты ролей в Markdown или TOML.
-- `init.sh` — точка входа в установщик. Перечень устанавливаемых файлов
-  задан в `install.py`.
+- **Before reading files.** Both clients have a Bash guard for configured
+  commands that print large files. Claude Code also guards unrestricted
+  `Read` requests. Search first and read relevant ranges.
+- **On the Stop event.** The index checker flags missing or duplicate decision
+  IDs, missing index statuses and conflicting statuses when the body supplies
+  one. It compares pitfall counts by date between progress and its archive.
+  An empty index may have no archive. An existing archive must contain the
+  configured full-account heading exactly once. The hook reports up to three
+  issues. The standalone command lists all detected issues.
 
-Проверки установщика запускаются через `python3 -m unittest discover -s tests -v`
-с Python 3.11+.
+## Add a role
+
+In the installed project, invoke `$add-subagent` in Codex or `/add-subagent` in
+Claude Code. Specify the trigger, allowed paths, access and expected output.
+For example, request a read-only agent to check test coverage for both clients.
+If Codex prevents direct installation, the skill can stage a TOML file in the
+project root and provide a command to register it.
+
+## Maintain this repository
+
+| Source | Purpose |
+| --- | --- |
+| [init.sh](init.sh) and [install.py](install.py) | Command entry point, rendering and validation |
+| [templates/project](templates/project) | Main instructions, records, scripts and shared hooks |
+| [templates/roles](templates/roles) | Four role prompts. One implementer template renders twice. |
+| [templates/skills](templates/skills) | Workflow and agent creation skills |
+| [templates/agents](templates/agents) | Client-specific files and hook registrations |
+
+Run `python3 -m unittest discover -s tests -v` from this repository with
+Python 3.11 or later. The tests use temporary target projects.

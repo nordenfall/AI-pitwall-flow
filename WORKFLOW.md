@@ -1,83 +1,111 @@
-# Адаптивная работа над изменением
+# How Main handles a change
 
-![Схема от постановки до приёмки с выбором исполнителей и проверки](workflow.svg)
+Main owns the outcome, planning, contracts, integration, acceptance and project
+records. The same workflow applies to Codex and Claude Code. Two decisions
+are independent. Who should implement the change? How much review does it need?
 
-Главный агент ведёт одну задачу от критерия приёмки до фактического результата.
-Перед каждым вызовом он определяет, что узнает от другого агента. Если ответ
-уже есть в контексте или его даст одна команда, вызов можно пропустить.
+![How Main chooses implementers and review based on scope and risk](workflow.svg)
 
-## Как Main начинает работу
+## Start with the request
 
-Для самостоятельной правки с ясным результатом Main сразу открывает нужный код
-и проверки. Создавать эпик и вызывать исполнителя не требуется. Результат,
-пути и команду проверки Main записывает в раздел доработок журнала. Риск
-оценивается отдельно, даже если изменена одна строка.
+| Situation | First step |
+| --- | --- |
+| A question or a single check | Main answers directly or runs the command. |
+| A small change with a clear outcome | Main inspects the relevant code, makes the change and records the result under general updates. Skip epic planning. |
+| Work in progress | Find `[>]` in the active section of the task file. Read the completed work, next step and relevant progress entries. If there is no checkpoint, look for unfinished work in the active epic. |
+| A new epic | Read the plan header, open a progress section for the epic and resolve only the decisions needed for the next work. |
 
-Перед изменением кода Main запускает `./scripts/test.sh`, фиксирует исходный
-результат и передаёт его исполнителям. Связанные сбои группирует по причине.
-Если поведение не покрыто, сначала пишет тест и воспроизводит сбой. Подозрение
-на ошибку в тесте проверяет отдельно по требованиям. Перед приёмкой кода
-обязательны успешные `./scripts/test.sh` без аргументов и `./scripts/lint.sh`.
-Для изменений только в документации достаточно проверить содержание и ссылки.
+Consult the goals file when the requirements or acceptance criteria matter.
+All agents search the decision index by ID or topic and the pitfall index by
+symptom before reading individual records. Retrieve a decision by ID or an
+archived account by date and symptom. Read an entire indexed file only when
+the task explicitly requires it.
 
-## Как Main планирует эпик
+## Plan an epic
 
-1. **Функциональная декомпозиция.** Main выделяет ожидаемое поведение,
-   зависимости и открытые вопросы. Например, для обработки документов нужны
-   приём файла, фоновая обработка и повтор при сбое.
-2. **Техническая декомпозиция.** Когда необходимые решения приняты, Main
-   определяет контракты и границы правок, порядок и параллельность подзадач,
-   критерии приёмки и команды проверки.
+1. **Define behavior.** Main identifies expected outcomes, dependencies and
+   open questions. Check accepted decisions first. Ask the decider to compare
+   options only for unresolved technology choices. A `proposed` decision is
+   pending. Main records the decision once it is accepted.
+2. **Plan implementation.** For ready components, specify contracts, file
+   ownership, execution order, acceptance criteria and verification commands.
+   Keep atomic tasks intact. For changes across modules, trace the behavior
+   from entry point to consumer and plan a final integration check.
 
-Между этапами Main закрывает только те вопросы, от которых зависит конкретная
-часть работы. Например, пока Decider сравнивает варианты очереди, Main может
-планировать валидацию файла, если её правила известны. Задания на настройку
-брокера ждут принятого решения. Рекомендации со статусом `proposed` недостаточно.
+If the necessary decisions already stand, start at step 2. For example, while
+the decider evaluates queue options, Main can plan upload validation. Work
+that depends on the broker waits for the choice. Keep dependent assignments
+in the same main session until a recorded handoff condition is met.
 
-Если решения уже есть, Main переходит сразу ко второму этапу без вызова Decider.
-Атомарная задача остаётся одним пунктом.
+## Implement and check
 
-## Когда подключать роли
+Before a new code task, Main runs `./scripts/test.sh`, records the baseline
+once and shares it with implementers. Reuse a baseline only while it still
+applies. Group related failures and distinguish existing failures from
+regressions. For uncovered behavior, write a failing test first. Investigate
+suspect tests separately against the intended behavior.
 
-| Ситуация | Действие | Что пропустить |
-|---|---|---|
-| Точечная правка с низким риском и однозначным тестом | Main исправляет и проверяет | Все субагенты |
-| Нужен выбор новой технологии | Decider предлагает варианты, Main фиксирует принятое решение | Повторный выбор, если решение уже есть |
-| Изменение одного компонента | Один исполнитель получает контракт, пути и команду проверки | Второй исполнитель |
-| API и клиент меняются вместе | Main согласует контракт, закрепляет общие файлы за одним владельцем. Два исполнителя могут идти параллельно, если пути записи не пересекаются | Параллельные правки до согласования контракта |
-| Неясно, переживёт ли старый клиент новый ответ | Verifier прослеживает путь данных и ищет контрпример | Полное ревью при отсутствии другого риска |
-| Изменение правил доступа или миграция с риском потери данных | Reviewer самостоятельно проверяет допущения и итоговый diff | Предварительный вызов Verifier по тем же вопросам |
-| Две причины одинаково хорошо объясняют сбой | Reviewer разбирает конкретное противоречие, Main проверяет различающий тест | Повтор всей разработки на XHigh |
-| Агентов нельзя вызвать | Main выполняет доступные проверки и отмечает пробел | Заявление о независимом ревью |
+Main can work alone, delegate one component or assign both implementers to
+independent outcomes. Parallel changes require an agreed contract and disjoint
+write paths. Give each shared file one owner. Avoid nested delegation.
 
-## Настройки Codex
+An assignment includes the task ID, outcome, acceptance criteria, relevant
+stack, example, contract, allowed paths, check command and conversation
+language. Implementers report changes with `path:line`, assumptions, open
+decisions and actual check results. Main updates project records.
 
-| Роль | Основной выбор | Разовый выбор |
-|---|---|---|
-| Main | Astra 6.3 high в основной сессии | Сохраняет контекст во время эскалации |
-| Decider | Astra 6.3 high | Только незакрытый выбор технологии |
-| Два исполнителя | Sol 6.2 high | По одному на независимую область |
-| verifier | Sol 6.2 high | medium для простого поиска |
-| reviewer | Astra 6.3 high | xhigh для экспертного разбора |
+After integration, run the full `./scripts/test.sh` without arguments, then
+`./scripts/lint.sh`. Both must pass before accepting code. Check types and
+the final consumer scenario where applicable. For prose-only changes,
+verify the content and links.
 
-Main выбирается в клиенте. Остальные роли создаёт установщик. Разовый effort
-запрашивается при вызове, когда клиент это поддерживает. Иначе действует
-доступная настройка. Условия вызова описаны в инструкциях, отдельного
-автоматического диспетчера нет. В Codex запрет правок для проверяющих задаётся
-инструкциями роли. Разрешения инструментов зависят от основной сессии.
+## Select one review route
 
-## Что передать и что получить
+Choose by the highest remaining risk after checks. A one-line permission
+change can warrant independent review even when Main implemented it alone.
 
-- **Исполнителю** дай ID, ожидаемое поведение, стек, пример кода, границы
-  записи, контракт с путями и проверку. В ответ нужны изменённые строки,
-  допущения, открытые вопросы и фактический результат команд.
-- **Verifier** получает проверяемый вопрос. Например, «Воспроизведи чтение ответа
-  старым клиентом при отсутствующем поле. Найди другой вход, который нарушает
-  контракт». Нужны доказательства и непроверенные случаи.
-- **Reviewer** получает исходное требование, принятые решения, критерии и базу
-  сравнения. Для независимого ревью начни свежий контекст без вердикта автора.
-  Для экспертного разбора приложи противоречащие факты и результаты опытов.
-- **Main** сверяет доказательства на итоговом коде. PASS относится к конкретной
-  команде. При FAIL верни воспроизведение владельцу. При NOT RUN зафиксируй
-  причину и найди замену или оставь открытый пункт. После исправления повтори
-  затронутые проверки. Не дублируй неизменившиеся результаты.
+| Remaining risk | Route | What to supply |
+| --- | --- | --- |
+| Local behavior is verified | Main accepts directly | Evidence for each criterion |
+| A specific doubt, such as retry handling | Verifier tests the hypothesis and looks for counterexamples | Focused question, contract, paths and observed behavior |
+| High impact or questionable assumptions | Reviewer inspects the final change in a fresh context | Original requirement, criteria, accepted decisions, comparison base and diff scope. Omit discussion history and author conclusions. |
+
+Skip sequential reviews by default. Recheck affected scenarios after fixes.
+Change the route only if a material risk emerges. If delegation is unavailable,
+run the available checks and disclose any missing independent review.
+
+At any stage, conflicting evidence or multiple plausible causes can justify
+a separate expert assignment to the reviewer. Give the reviewer verified facts
+and tested hypotheses. Main runs the distinguishing test and resumes the
+original step. A retry count alone never triggers escalation.
+
+## Codex model settings
+
+| Role | Usual choice | When to change it |
+| --- | --- | --- |
+| Main | Astra 6.3 `high` recommended | The user selects the session model and effort. |
+| Decider | Astra 6.3 `high` | Invoke only for an open technology choice. |
+| Two implementers | Sol 6.2 `high` each | Choose by scope. |
+| Verifier | Sol 6.2 `high` | May use `medium` for a simple lookup. |
+| Reviewer | Astra 6.3 `high` | May request `xhigh` for one expert investigation. |
+
+The installer sets [role defaults](README.md#codex-settings). One-off effort
+changes depend on client support. The workflow is a set of instructions.
+The client controls tool access and whether delegation is available.
+
+## Record the outcome
+
+- Report `PASS`, `FAIL` or `NOT RUN` for each command. Resolve failures before
+  review. For skipped checks, give the reason and run an alternative or
+  document the gap. Keep blockers open.
+- Update tracked tasks immediately. Log the verified result, paths, commands,
+  review route, residual risk and any escalation reason. Before a handoff,
+  record completed work and the next step under `[>]`.
+- When an epic closes, archive the expanded plan, summarize the outcome in the
+  backlog and list pending manual checks separately. Keep the most recently
+  closed epic in progress and move earlier closed sections to the archive.
+  Create each archive on its first entry.
+- After editing decisions or pitfalls, run `python3 scripts/check_harness_indexes.py`.
+
+See the [Main instructions](templates/project/AGENTS.md) and
+[workflow skill](templates/skills/product-workflow/SKILL.md) for the exact rules.

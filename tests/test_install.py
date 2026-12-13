@@ -94,7 +94,7 @@ class InstallTest(unittest.TestCase):
                 target = self.base / agent
                 dry = self.install(target, agent, values, '--dry-run')
                 self.assertFalse(target.exists())
-                self.assertIn('будет создан: AGENTS.md', dry.stdout)
+                self.assertIn('would create: AGENTS.md', dry.stdout)
                 self.install(target, agent, values)
                 self.assertTrue((target / 'AGENTS.md').is_file())
                 self.assertFalse((target / 'PLAN.md').exists())
@@ -331,7 +331,7 @@ class InstallTest(unittest.TestCase):
         keys = invoke(INIT, '--target', target, '--list-keys').stdout
         self.assertIn('CODEX_VERIFIER_REASONING_EFFORT=medium', keys)
         self.assertIn('CODEX_REVIEWER_MODEL=custom-model', keys)
-        self.assertNotIn('сохранён существующий', invoke(INIT, '--target', target).stdout)
+        self.assertNotIn('kept existing', invoke(INIT, '--target', target).stdout)
         self.assertEqual(original, (target / '.harness.values').read_bytes())
 
     def test_defaults_and_explicit_inheritance(self):
@@ -355,6 +355,36 @@ class InstallTest(unittest.TestCase):
         entries = [line for line in example if line and not line.startswith('#')]
         output = invoke(INIT, '--agent', 'both', '--list-keys')
         self.assertEqual(entries, output.stdout.splitlines())
+
+    def test_reference_covers_installer_fields_and_readme_defaults(self):
+        lines = invoke(INIT, '--agent', 'both', '--list-keys').stdout.splitlines()
+        keys = {line.split('=', 1)[0] for line in lines}
+        reference = (ROOT / 'placeholders.md').read_text()
+        documented = set()
+        fields = re.findall(r'^\| `([A-Z][A-Z_0-9]+)` \|', reference, re.MULTILINE)
+        fields.extend(re.findall(r'`(CODEX_\w+_REASONING_EFFORT)`', reference))
+        for field in fields:
+            if 'EXECUTOR_N_' in field:
+                documented.update(field.replace('EXECUTOR_N_', f'EXECUTOR_{n}_') for n in (1, 2))
+            else:
+                documented.add(field)
+        self.assertEqual(keys, documented)
+        defaults = {line for line in lines if line.startswith('CODEX_')}
+        readme = (ROOT / 'README.md').read_text()
+        self.assertEqual(defaults, set(re.findall(r'^CODEX_\w+=.*$', readme, re.MULTILINE)))
+
+    def test_local_guide_links(self):
+        for guide in ROOT.glob('*.md'):
+            for link in re.findall(r'\]\(([^)]+)\)', guide.read_text()):
+                if '://' in link:
+                    continue
+                with self.subTest(guide=guide.name, link=link):
+                    name, _, anchor = link.partition('#')
+                    target = ROOT / name if name else guide
+                    self.assertTrue(target.exists())
+                    if anchor:
+                        headings = re.findall(r'^#+ (.+)$', target.read_text(), re.MULTILINE)
+                        self.assertIn(anchor, {h.lower().replace(' ', '-') for h in headings})
 
     def test_claude_then_add_codex(self):
         target = self.base / 'expand'
@@ -421,7 +451,7 @@ class InstallTest(unittest.TestCase):
         self.assertEqual((target / 'AGENTS.md').read_text(), current_instructions)
         result = self.install(target, 'both')
         self.assertTrue(skill_path.is_file())
-        self.assertIn('сохранён существующий: TASKS.md', result.stdout)
+        self.assertIn('kept existing: TASKS.md', result.stdout)
         self.assertIn(handoff, plan_path.read_text())
 
     def test_preflight_rejects_invalid_render_and_paths(self):
@@ -471,7 +501,7 @@ class InstallTest(unittest.TestCase):
         config = target / '.claude/settings.json'
         config.write_text('{"permissions": {"allow": ["Read"]}}\n')
         result = invoke(INIT, '--target', target, '--values', values)
-        self.assertIn('сохранён существующий: .claude/settings.json', result.stdout)
+        self.assertIn('kept existing: .claude/settings.json', result.stdout)
         self.assertEqual(config.read_text(), '{"permissions": {"allow": ["Read"]}}\n')
         self.assertTrue((target / 'Project Docs/goals.md').exists())
         self.assertIn('`Project Docs/goals.md`', (target / 'AGENTS.md').read_text())
@@ -507,7 +537,7 @@ class InstallTest(unittest.TestCase):
         target = self.base / 'target'
         result = invoke(INIT, '--target', target, '--values-json', path, '--dry-run', check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('строковыми значениями', result.stderr)
+        self.assertIn('string values', result.stderr)
         self.assertFalse(target.exists())
 
     def test_installations_can_add_both_clients_concurrently(self):

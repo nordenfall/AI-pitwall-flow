@@ -99,7 +99,7 @@ def read_values(path):
             continue
         match = VALUE_LINE.fullmatch(line)
         if not match:
-            raise ValueError(f'{path}:{number}: ожидается KEY=значение')
+            raise ValueError(f'{path}:{number}: expected KEY=value')
         key, value = match.groups()
         entries[key] = value
     return entries
@@ -111,7 +111,7 @@ def read_json_values(path):
         not VALUE_LINE.fullmatch(f'{key}=') or not isinstance(value, str)
         for key, value in entries.items()
     ):
-        raise ValueError(f'{path}: ожидается JSON-объект с ключами вида PROJECT_NAME и строковыми значениями')
+        raise ValueError(f'{path}: expected a JSON object with keys like PROJECT_NAME and string values')
     return entries
 
 
@@ -129,13 +129,13 @@ def get_values(keys, saved, explicit, target, values_file, *, literal=False, def
             values[key] = (explicit[key].rstrip('\n') if literal
                            else value_from(explicit[key], values_file.parent))
             if not values[key].strip() and key not in OPTIONAL:
-                raise ValueError(f'{values_file}: пустое значение для {key}')
+                raise ValueError(f'{values_file}: empty value for {key}')
             continue
         if key in saved:
             try:
                 value = value_from(saved[key], target)
             except FileNotFoundError as error:
-                print(f'Пропущено сохранённое значение {key}: {error.filename} отсутствует',
+                print(f'Skipping saved {key}. Missing file: {error.filename}',
                       file=sys.stderr)
             else:
                 if value.strip() or key in OPTIONAL:
@@ -148,9 +148,9 @@ def get_values(keys, saved, explicit, target, values_file, *, literal=False, def
             values[key] = ''
             continue
         if not sys.stdin.isatty():
-            raise ValueError(f'нет значения для {key}. Передай его через --values.')
+            raise ValueError(f'Missing {key}. Supply it with --values or --values-json.')
         while key not in values:
-            entry = input(f'{key} (@файл для многострочного значения): ')
+            entry = input(f'{key} (@file for multiline text): ')
             try:
                 value = value_from(entry, Path.cwd())
             except OSError as error:
@@ -159,7 +159,7 @@ def get_values(keys, saved, explicit, target, values_file, *, literal=False, def
             if value.strip():
                 values[key] = value
             else:
-                print('Значение обязательно.', file=sys.stderr)
+                print('A value is required.', file=sys.stderr)
     return values
 
 
@@ -177,7 +177,7 @@ def render_role(prefix, body, values, agent):
         description = values[prefix + '_DESCRIPTION']
         tier = 'MODEL_HIGH' if prefix == 'DECIDER' else prefix + '_MODEL'
     if not AGENT_NAME.fullmatch(name):
-        raise ValueError(f'{name_key}: допустимы латинские буквы, цифры, дефис и подчёркивание')
+        raise ValueError(f'{name_key}: use ASCII letters, digits, hyphens or underscores')
     if agent == 'claude':
         model = values[tier]
         readonly = prefix == 'DECIDER' or prefix in REVIEW_ROLES
@@ -204,16 +204,16 @@ def checked_path(target, relative):
     if any(part in ('', '.', '..', '.git') for part in parts) or any(
         ord(char) < 32 for char in relative
     ):
-        raise ValueError(f'недопустимый путь назначения: {relative!r}')
+        raise ValueError(f'invalid destination: {relative!r}')
     path = target
     for index, part in enumerate(parts):
         path /= part
         if path.is_symlink():
-            raise ValueError(f'символьная ссылка в пути назначения: {path}')
+            raise ValueError(f'symlink in destination path: {path}')
         if path.exists():
             expected = path.is_file() if index == len(parts) - 1 else path.is_dir()
             if not expected:
-                raise ValueError(f'несовместимый путь назначения: {path}')
+                raise ValueError(f'incompatible destination path: {path}')
     return path
 
 
@@ -256,13 +256,13 @@ def install(args, target):
     saved = read_values(saved_path) if saved_path is not None and saved_path.exists() else {}
     # Old single-plan projects need a manual migration before installing new rules.
     if 'PLAN_FILE' in saved or saved.get('HARNESS_PROFILE') == 'light':
-        raise ValueError('Обнаружен старый единый план. Перенеси записи по CUSTOMIZE.md '
-                         'перед установкой. Файлы не изменены.')
+        raise ValueError('Combined plan detected. Follow the migration guide in CUSTOMIZE.md '
+                         'before installing. No files changed.')
     if saved.get('HARNESS_PROFILE') not in (None, 'product'):
-        raise ValueError('Неизвестный формат .harness.values. Проверь настройки проекта.')
+        raise ValueError('Unknown .harness.values format. Check the project settings.')
     saved_clients = saved.get('HARNESS_AGENT', 'claude' if 'TASKS_FILE' in saved else '')
     if saved_clients and saved_clients not in (*CLIENTS, 'both'):
-        raise ValueError(f'неизвестный сохранённый клиент: {saved_clients}')
+        raise ValueError(f'unknown saved client: {saved_clients}')
     selected = args.agent or saved_clients or 'claude'
     agents = CLIENTS if selected == 'both' else (selected,)
 
@@ -300,7 +300,7 @@ def install(args, target):
     for key in STATE_FILES + ARCHIVE_FILES:
         path = values[key]
         if path.split('/', 1)[0] in RESERVED_PROJECT_PATHS:
-            raise ValueError(f'{key}: путь зарезервирован для настроек HARNESS или клиента')
+            raise ValueError(f'{key}: path reserved for HARNESS or client settings')
     for key in sorted(set(STATE_FILES + ARCHIVE_FILES) | (STATE_FORMAT_KEYS & values.keys())):
         if key not in saved or not saved[key]:
             continue
@@ -309,8 +309,8 @@ def install(args, target):
         except FileNotFoundError:
             continue
         if previous != values[key]:
-            raise ValueError(f'{key}: проект уже использует {previous!r}. '
-                             'При миграции обнови файлы состояния, инструкции и .harness.values.')
+            raise ValueError(f'{key}: project already uses {previous!r}. '
+                             'To migrate, update records, instructions and .harness.values together.')
 
     # Leave the saved override blank so the language can change between turns.
     def substitute(text, *, json_string=False):
@@ -340,10 +340,10 @@ def install(args, target):
     for name, body, mode in outputs:
         unresolved = PLACEHOLDER.search(name + '\n' + body)
         if unresolved:
-            raise ValueError(f'{name}: незаполненный плейсхолдер {unresolved[0]}')
+            raise ValueError(f'{name}: unresolved placeholder {unresolved[0]}')
         path = checked_path(target, name)
         if path in files:
-            raise ValueError(f'два шаблона имеют одинаковый путь: {name}')
+            raise ValueError(f'duplicate template destination: {name}')
         if name in ('.mcp.json', '.claude/settings.json', '.codex/hooks.json'):
             json.loads(body)
         elif name.startswith('scripts/') and name.endswith('.sh'):
@@ -356,11 +356,11 @@ def install(args, target):
     for key in ARCHIVE_FILES:
         path = checked_path(target, values[key])
         if path in destinations:
-            raise ValueError(f'{key}: путь уже занят: {values[key]}')
+            raise ValueError(f'{key}: path already in use: {values[key]}')
         destinations.add(path)
     for path in destinations:
         if destinations.intersection(path.parents):
-            raise ValueError(f'{path.relative_to(target)}: родительский каталог совпадает с файлом шаблона')
+            raise ValueError(f'{path.relative_to(target)}: parent directory conflicts with a template file')
 
     entries = saved.copy()
     entries.pop('HARNESS_PROFILE', None)
@@ -382,39 +382,39 @@ def install(args, target):
                 atomic_write(path, content, 0o600)
         # Save settings before copying templates. A retry uses the same
         # paths and can fill in any files missing after an interrupted install.
-        metadata = '# Значения подстановки, записаны init.sh\n'
+        metadata = '# HARNESS values saved by init.sh\n'
         metadata += ''.join(f'{key}={value}\n' for key, value in sorted(entries.items()))
         atomic_write(saved_path, metadata.encode('utf-8'), 0o600, replace=True)
 
     prefix = '[dry-run] ' if args.dry_run else ''
-    print(f'{prefix}Клиенты: {", ".join(agents)}')
+    print(f'{prefix}Clients: {", ".join(agents)}')
     for path, (content, mode) in sorted(files.items()):
         if path.exists():
-            action = 'совпадает' if path.read_bytes() == content else 'сохранён существующий'
+            action = 'unchanged' if path.read_bytes() == content else 'kept existing'
         elif args.dry_run:
-            action = 'будет создан'
+            action = 'would create'
         else:
-            action = 'создан' if atomic_write(path, content, mode) else 'сохранён существующий'
+            action = 'created' if atomic_write(path, content, mode) else 'kept existing'
         print(f'{prefix}{action}: {path.relative_to(target)}')
 
 
 def main():
     parser = argparse.ArgumentParser(prog='./init.sh',
-                                     description='Установка HARNESS в целевой репозиторий')
-    parser.add_argument('--target', type=Path, help='целевой каталог')
+                                     description='Install HARNESS in a separate project')
+    parser.add_argument('--target', type=Path, help='target directory')
     parser.add_argument('--agent', choices=(*CLIENTS, 'both'),
-                        help='интеграция (для нового проекта по умолчанию claude)')
+                        help='client selection (defaults to claude for new projects)')
     values_options = parser.add_mutually_exclusive_group()
-    values_options.add_argument('--values', type=Path, help='файл KEY=значение')
-    values_options.add_argument('--values-json', type=Path, help='JSON-объект со строковыми значениями')
-    parser.add_argument('--dry-run', action='store_true', help='проверить и показать план без записи')
-    parser.add_argument('--list-keys', action='store_true', help='вывести шаблон файла значений')
+    values_options.add_argument('--values', type=Path, help='file of KEY=value entries')
+    values_options.add_argument('--values-json', type=Path, help='JSON file containing an object with string values')
+    parser.add_argument('--dry-run', action='store_true', help='validate and preview without writing files')
+    parser.add_argument('--list-keys', action='store_true', help='print a values file template')
     args = parser.parse_args()
     if args.target is None and not args.list_keys:
-        parser.error('укажи --target')
+        parser.error('provide --target')
     target = args.target.resolve() if args.target else None
     if target is not None and (target == ROOT or ROOT in target.parents or target in ROOT.parents):
-        parser.error('целевой каталог и HARNESS должны быть независимыми')
+        parser.error('the target and HARNESS must be separate directories and neither may contain the other')
     try:
         if target is None:
             install(args, None)
