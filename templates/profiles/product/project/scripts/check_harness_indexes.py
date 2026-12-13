@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""Сверяет индексы с содержимым. Ключ --hook включает протокол Stop.
-
-Индексы помогают найти нужное решение или разбор грабли по теме. Сверяем
-число строк индекса с числом записей, чтобы обнаружить пропуск.
-
-Опечатку в строке индекса проверка не поймает, только пропуск.
-"""
+"""Check decision IDs, statuses and pitfall dates. Use --hook for Stop."""
+from collections import Counter
+from datetime import date
 import json
-import os
 from pathlib import Path
 import re
 import sys
@@ -20,69 +15,109 @@ PITFALLS_SECTION = "{{PITFALLS_SECTION}}"
 PITFALLS_FULL_SECTION = "{{PITFALLS_FULL_SECTION}}"
 DECISION_PREFIX = "{{DECISION_PREFIX}}"
 
-# Тело решения — заголовок второго уровня с номером, строка индекса — тот же
-# номер с начала строки. Обе формы заданы шапкой файла решений.
-DECISION_BODY_RE = r"^## " + re.escape(DECISION_PREFIX) + r"\d+"
-DECISION_INDEX_RE = r"^" + re.escape(DECISION_PREFIX) + r"\d+"
-# Строка грабли начинается с даты в формате YYYY-MM-DD (шапка файла прогресса).
-PITFALL_ROW_RE = r"^\d{4}-\d{2}-\d{2}"
+ID = re.escape(DECISION_PREFIX) + r'\d+'
+ENTRY = re.compile(rf'({ID})(?=\s|$)')
+STATUS = re.compile(rf'(?<![\w-])(accepted|proposed|superseded\s+by\s+{ID})'
+                    r'(?=[`*]*\s*(?:$|[,.(·|—]))')
+PITFALL = re.compile(r'(\d{4}-\d+-\d+)')
 
 
-def read(path):
+def sections(path):
+    """Yield level-two headings and their text, skipping fenced examples."""
+    heading, lines, fence = '', [], None
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.rstrip()
+        if fence:
+            if fence.fullmatch(line):
+                fence = None
+        elif match := re.match(r'^ {0,3}(`{3,}|~{3,})', line):
+            fence = re.compile(r' {0,3}' + match[1] + match[1][0] + '*')
+        elif line.startswith('## '):
+            yield heading, lines
+            heading, lines = line, []
+        elif line:
+            lines.append(line)
+    yield heading, lines
+
+
+def read_sections(root, name, required, errors):
     try:
-        with open(path, encoding='utf-8') as f:
-            return f.read().split('\n')
-    except OSError:
+        parts = list(sections(root / name))
+    except FileNotFoundError:
+        errors.append(f'{name}: missing file.')
         return None
-
-
-def decisions(root):
-    L = read(os.path.join(root, DECISIONS_FILE))
-    if L is None:
+    except (OSError, UnicodeError):
+        errors.append(f'{name}: cannot read file.')
         return None
-    bodies = sum(1 for l in L if re.match(DECISION_BODY_RE, l))
-    rows = inside = 0
-    for l in L:
-        if l.startswith(INDEX_SECTION):
-            inside = 1
-            continue
-        if inside and re.match(DECISION_BODY_RE, l):
-            break
-        if inside and re.match(DECISION_INDEX_RE, l):
-            rows += 1
-    return rows, bodies
-
-
-def rakes(root):
-    L = read(os.path.join(root, PROGRESS_FILE))
-    A = read(os.path.join(root, PROGRESS_ARCHIVE_FILE))
-    if L is None or A is None:
+    count = sum(heading == required for heading, _ in parts)
+    if count != 1:
+        errors.append(f'{name}: {"duplicate" if count else "missing"} {required}.')
         return None
-    rows = inside = 0
-    for l in L:
-        if l.startswith(PITFALLS_SECTION):
-            inside = 1
-            continue
-        if inside and l.startswith('## '):
-            break
-        if inside and re.match(PITFALL_ROW_RE, l):
-            rows += 1
-    full = inside = 0
-    for l in A:
-        if l.startswith(PITFALLS_FULL_SECTION):
-            inside = 1
-            continue
-        if inside and l.startswith('## '):
-            break                     # секция кончилась, дальше чужие записи
-        if inside and re.match(PITFALL_ROW_RE, l):
-            full += 1
-    return rows, full
+    return parts
+
+
+def status(text):
+    # The title may mention a status. The final marker is authoritative.
+    markers = STATUS.findall(text)
+    return ' '.join(markers[-1].split()) if markers else None
+
+
+def check_decisions(root, errors):
+    parts = read_sections(root, DECISIONS_FILE, INDEX_SECTION, errors)
+    if parts is None:
+        return
+    index, bodies = {}, {}
+
+    def record(entries, key, value, source):
+        if key in entries:
+            errors.append(f'{DECISIONS_FILE}: duplicate {source} {key}.')
+        else:
+            entries[key] = value
+
+    for heading, lines in parts:
+        if heading == INDEX_SECTION:
+            for line in lines:
+                if match := ENTRY.match(line):
+                    record(index, match[1], status(line), 'index entry')
+        elif match := ENTRY.match(heading[3:]):
+            # Decider drafts may put a localized status field below the title.
+            field = lines[0].partition(':')[2].strip(' *`') if lines else ''
+            value = status(heading)
+            if STATUS.fullmatch(field):
+                value = ' '.join(field.split())
+            record(bodies, match[1], value, 'body')
+
+    for key in sorted(index.keys() | bodies.keys()):
+        if key not in index:
+            errors.append(f'{DECISIONS_FILE}: {key} missing from index.')
+        elif key not in bodies:
+            errors.append(f'{DECISIONS_FILE}: {key} missing body.')
+        elif not index[key]:
+            errors.append(f'{DECISIONS_FILE}: {key} missing index status.')
+        elif bodies[key] and index[key] != bodies[key]:
+            errors.append(f'{DECISIONS_FILE}: {key} index {index[key]}, body {bodies[key]}.')
+
+
+def pitfall_dates(root, name, section, errors):
+    parts = read_sections(root, name, section, errors)
+    if parts is None:
+        return None
+    counts = Counter()
+    for line in dict(parts)[section]:
+        if match := PITFALL.match(line):
+            try:
+                date.fromisoformat(match[1])
+            except ValueError:
+                errors.append(f'{name}: invalid date {match[1]}.')
+            else:
+                counts[match[1]] += 1
+    return counts
 
 
 def main():
     hook = sys.argv[1:] == ['--hook']
     if sys.argv[1:] and not hook:
-        print(f'Использование: {sys.argv[0]} [--hook]', file=sys.stderr)
+        print(f'Usage: {sys.argv[0]} [--hook]', file=sys.stderr)
         return 2
     if hook:
         try:
@@ -92,27 +127,23 @@ def main():
         if not isinstance(data, dict) or data.get('stop_hook_active'):
             return 0
     root = Path(__file__).resolve().parents[1]
-
-    bad = []
-    for name in (DECISIONS_FILE, PROGRESS_FILE, PROGRESS_ARCHIVE_FILE):
-        if not (root / name).is_file():
-            bad.append(f'Отсутствует файл состояния: {name}')
-    d = decisions(root)
-    if d and d[0] != d[1]:
-        bad.append(f"{DECISIONS_FILE}: в `{INDEX_SECTION}` {d[0]} строк, а решений в файле "
-                   f"{d[1]}. Сверь индекс с телами решений.")
-    r = rakes(root)
-    if r and r[0] != r[1]:
-        bad.append(f"Грабли: в `{PROGRESS_FILE}` {r[0]} строк индекса, полных разборов "
-                   f"в `{PROGRESS_ARCHIVE_FILE}` {r[1]}. Сверь индекс с полными разборами.")
-    if not bad:
+    errors = []
+    check_decisions(root, errors)
+    index = pitfall_dates(root, PROGRESS_FILE, PITFALLS_SECTION, errors)
+    archive = pitfall_dates(root, PROGRESS_ARCHIVE_FILE, PITFALLS_FULL_SECTION, errors)
+    if index is not None and archive is not None:
+        for day in sorted(index.keys() | archive.keys()):
+            if index[day] != archive[day]:
+                errors.append(f'Pitfalls {day}: index {index[day]}, archive {archive[day]}.')
+    if not errors:
         return 0
-
-    reason = "Проверь файлы состояния.\n" + "\n".join(bad)
     if hook:
+        reason = '\n'.join(errors[:3])
+        if len(errors) > 3:
+            reason += f' (+{len(errors) - 3} more)'
         print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
         return 0
-    print(reason, file=sys.stderr)
+    print('\n'.join(errors), file=sys.stderr)
     return 1
 
 

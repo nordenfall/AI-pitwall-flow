@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Отказ на команды, вываливающие большой файл в контекст целиком.
-
-Работает с Bash в Claude Code и Codex, включая команды вывода через
-настроенную обёртку-прокси.
-"""
+"""Block full dumps of large files in Claude Code and Codex."""
 import json, os, re, shlex, sys
 
 LIMIT = {{BIG_FILE_LIMIT_KB}} * 1024
 DUMP = {{DUMP_COMMANDS}}
 SKIP_EXT = {{SKIP_EXT_BASH}}
-# Обёртка, переписывающая команды вывода (`<обёртка> <подкоманда> <файл>`).
-# Прокси в проекте нет — оставить обе строки пустыми, ветка выключится.
+# Optional proxy for file reads. Leave both values empty to disable it.
 PROXY_CMD = "{{PROXY_COMMAND}}"
 PROXY_READ_SUBCOMMAND = "{{PROXY_READ_SUBCOMMAND}}"
 HEREDOC = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
 
 
 def strip_heredocs(cmd):
-    """Тело heredoc — это данные, а не команды: `cat` внутри скрипта не считается."""
+    """Skip commands embedded in heredoc data."""
     out, lines, i = [], cmd.split('\n'), 0
     while i < len(lines):
         line = lines[i]
@@ -40,7 +35,7 @@ def statements(cmd):
 
 
 def offenders(stmt, cwd):
-    # пайп означает потребителя, редирект — что вывод уходит в файл, не в контекст
+    # Allow piped or redirected output.
     if '|' in stmt or '>' in stmt:
         return []
     try:
@@ -54,7 +49,7 @@ def offenders(stmt, cwd):
     if PROXY_CMD and name == PROXY_CMD and args[:1] == [PROXY_READ_SUBCOMMAND]:
         args = args[1:]
     elif name == 'tail' and not re.search(r'-n\s*\+', stmt):
-        return []                      # tail без `-n +N` ограничен по умолчанию
+        return []  # tail is bounded by default.
     elif name == 'tail':
         pass
     elif name not in DUMP:
@@ -94,18 +89,14 @@ def main():
         bad += offenders(stmt, cwd)
     if not bad:
         return
-    who = ', '.join(f'{n} — {s // 1024} KB' for n, s in bad)
+    name, size = bad[0]
+    extra = f' (+{len(bad) - 1} more)' if len(bad) > 1 else ''
+    reason = (f'{name} ({(size + 1023) // 1024} KB){extra} exceeds {LIMIT // 1024} KB. '
+              'Use grep or sed -n to read a range.')
     print(json.dumps({'hookSpecificOutput': {
         'hookEventName': 'PreToolUse',
         'permissionDecision': 'deny',
-        'permissionDecisionReason': (
-            f'Команда вываливает файл целиком: {who}. Он разбавит контекст на весь '
-            'остаток сессии, и цена тут не в токенах, а в точности: нужный факт '
-            'среди лишнего находится хуже. Возьми нужное место: grep по слову, '
-            'затем sed -n "N,Mp", либо добавь пайп в head/tail. Оглавление — '
-            'grep -n "^#" <путь>. Нужен весь файл в работу — перенаправь в файл, '
-            'а не в контекст.')}},
-        ensure_ascii=False))
+        'permissionDecisionReason': reason}}, ensure_ascii=False))
 
 
 main()

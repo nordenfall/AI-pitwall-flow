@@ -21,7 +21,6 @@ VALUES = {
     'CODEX_AGENT_MODEL': '',
     'CODEX_DECIDER_MODEL': '',
     'COMMENT_MAX_LINES': '2',
-    'CONTEXT_BUDGET_TOKENS': '10000',
     'DECIDER_AGENT': 'architect',
     'DECISION_PREFIX': 'D-',
     'DECISIONS_ARCHIVE_FILE': 'docs/decisions-archive.md',
@@ -138,8 +137,10 @@ class InstallTest(unittest.TestCase):
                     if agent != 'codex':
                         self.assertTrue((target / 'CLAUDE.md').read_text().startswith('@AGENTS.md\n'))
                         hook = json.loads((target / '.claude/settings.json').read_text())['hooks']
-                        self.assertEqual('PostToolUse' in hook, profile == 'product')
-                        self.assertEqual('Stop' in hook, profile == 'product')
+                        self.assertEqual(set(hook), {'PreToolUse', 'Stop'} if profile == 'product'
+                                         else {'PreToolUse'})
+                        self.assertEqual({p.name for p in (target / '.claude/hooks').glob('*.py')},
+                                         {'read_guard.py'})
                         self.assertEqual(len(list((target / '.claude/agents').glob('*.md'))) - 1,
                                          role_count)
                     if agent != 'claude':
@@ -510,6 +511,70 @@ class InstallTest(unittest.TestCase):
         self.assertIn('AGENT_MODEL=sonnet', (target / '.harness.values').read_text())
         self.assertIn('CODEX_AGENT_MODEL=', (target / '.harness.values').read_text())
 
+    def test_decision_index(self):
+        target = self.base / 'repo'
+        values = make_values(self.base, 'codex', 'product', DECISION_PREFIX='ADR.',
+                             INDEX_SECTION='## Índice')
+        self.install(target, 'codex', 'product', values)
+        checker = target / 'scripts/check_harness_indexes.py'
+        path = target / 'DECISIONS.md'
+        original = path.read_text()
+        rows = ('ADR.01 · Cache · superseded by ADR.02\n'
+                'ADR.02 · Storage · accepted\n')
+        bodies = ('## ADR.02 Storage\nEstado: accepted\nDate: 2026-01-01\n'
+                  '## ADR.01 Cache — superseded by ADR.02, 2026-01-01\n')
+        example = '```md\nADR.03 · Test · proposed\n## ADR.04 Test\n```\n'
+        path.write_text(original + '\n' + example + rows + 'ADRx03 Ignored\n' + bodies)
+        invoke(sys.executable, checker)
+        for index, text, expected in [
+            (rows.replace('ADR.01', 'ADR.03'), bodies,
+             ['ADR.01 missing from index', 'ADR.03 missing body']),
+            (rows * 2, bodies * 2, ['duplicate index entry ADR.01', 'duplicate body ADR.02']),
+            (rows, bodies.replace('accepted', 'proposed'), ['ADR.02 index accepted, body proposed']),
+            (rows, bodies.replace('by ADR.02', 'by ADR.03'),
+             ['ADR.01 index superseded by ADR.02, body superseded by ADR.03']),
+            (rows.replace('accepted', ''), bodies, ['ADR.02 missing index status']),
+        ]:
+            with self.subTest(expected=expected):
+                path.write_text(original + '\n' + index + text)
+                result = invoke(sys.executable, checker, check=False)
+                self.assertEqual(result.returncode, 1)
+                for error in expected:
+                    self.assertIn(error, result.stderr)
+        path.write_text(original + '\n' + rows * 2 + bodies * 2)
+        result = invoke(sys.executable, checker, '--hook', input='{}')
+        self.assertIn('(+1 more)', json.loads(result.stdout)['reason'])
+        self.assertEqual(invoke(sys.executable, checker, '--hook', input='{').stdout, '')
+
+    def test_pitfall_index(self):
+        target = self.base / 'repo'
+        values = make_values(self.base, 'codex', 'product')
+        self.install(target, 'codex', 'product', values)
+        checker = target / 'scripts/check_harness_indexes.py'
+        progress = target / 'PROGRESS.md'
+        archive = target / VALUES['PROGRESS_ARCHIVE_FILE']
+        rows = '2026-02-01  First\n2026-02-01  Second\n'
+        progress.write_text(progress.read_text() + '\n' + rows + '## Later\n2026-01-01  Other\n')
+        original = archive.read_text() + '\n'
+        archive.write_text(original + '~~~md\n2026-02-02  Example\n~~~\n' + rows)
+        invoke(sys.executable, checker)
+        for text, expected in [
+            (original + rows.replace('02-01', '02-02', 1),
+             ['2026-02-01: index 2, archive 1', '2026-02-02: index 0, archive 1']),
+            (original + rows + '2026-02-29  Wrong\n', ['invalid date 2026-02-29']),
+            (original + original, ['duplicate ## Разборы']),
+            ('## Разборы прошлых лет\n' + rows, ['missing ## Разборы']),
+        ]:
+            with self.subTest(expected=expected):
+                archive.write_text(text)
+                result = invoke(sys.executable, checker, check=False)
+                self.assertEqual(result.returncode, 1)
+                for error in expected:
+                    self.assertIn(error, result.stderr)
+        archive.unlink()
+        result = invoke(sys.executable, checker, check=False)
+        self.assertIn(VALUES['PROGRESS_ARCHIVE_FILE'], result.stderr)
+
     def test_hook_commands(self):
         values = make_values(self.base, 'both', 'product')
         target = self.base / 'repo with spaces'
@@ -534,16 +599,21 @@ class InstallTest(unittest.TestCase):
 
                 shell = {'tool_name': 'Bash', 'cwd': str(target),
                          'tool_input': {'command': 'cat large.txt', 'workdir': 'src'}}
-                self.assertEqual(json.loads(run_hook(bash_cmd, shell))
-                                 ['hookSpecificOutput']['permissionDecision'], 'deny')
+                output = json.loads(run_hook(bash_cmd, shell))['hookSpecificOutput']
+                self.assertEqual(output['permissionDecision'], 'deny')
+                self.assertIn('Use grep or sed -n', output['permissionDecisionReason'])
+                shell['tool_input']['command'] = 'cat large.txt large.txt'
+                output = json.loads(run_hook(bash_cmd, shell))['hookSpecificOutput']
+                self.assertIn('(+1 more)', output['permissionDecisionReason'])
                 shell['tool_input']['command'] = 'sed -n "1,2p" large.txt'
                 self.assertEqual(run_hook(bash_cmd, shell), '')
                 decision_path = target / 'DECISIONS.md'
                 original = decision_path.read_text()
                 self.assertEqual(run_hook(stop_cmd, {'cwd': str(subdir)}, cwd=subdir), '')
                 decision_path.write_text(original + DECISION)
-                self.assertEqual(json.loads(run_hook(stop_cmd, {'cwd': str(subdir)}, cwd=subdir))
-                                 ['decision'], 'block')
+                output = json.loads(run_hook(stop_cmd, {'cwd': str(subdir)}, cwd=subdir))
+                self.assertEqual(output['decision'], 'block')
+                self.assertEqual(output['reason'], 'DECISIONS.md: D-001 missing from index.')
                 self.assertEqual(run_hook(stop_cmd, {'stop_hook_active': True}), '')
                 checker = target / 'scripts/check_harness_indexes.py'
                 self.assertEqual(invoke(sys.executable, checker, check=False).returncode, 1)
@@ -554,20 +624,11 @@ class InstallTest(unittest.TestCase):
         read = {'tool_name': 'Read', 'tool_input': {'file_path': str(large)}}
         guard = target / '.claude/hooks/read_guard.py'
         result = invoke(sys.executable, guard, input=json.dumps(read))
-        self.assertEqual(json.loads(result.stdout)['hookSpecificOutput']['permissionDecision'], 'deny')
+        output = json.loads(result.stdout)['hookSpecificOutput']
+        self.assertEqual(output['permissionDecision'], 'deny')
+        self.assertIn('use Read with offset and limit', output['permissionDecisionReason'])
         read['tool_input']['limit'] = 10
         self.assertEqual(invoke(sys.executable, guard, input=json.dumps(read)).stdout, '')
-
-        transcript = target / 'session.jsonl'
-        transcript.write_text(json.dumps({'type': 'assistant', 'message': {'usage': {
-            'input_tokens': 50, 'cache_read_input_tokens': 20000,
-        }}}) + '\n')
-        budget = target / '.claude/hooks/context_budget.py'
-        payload = json.dumps({'hook_event_name': 'PostToolUse', 'session_id': 'test',
-                              'transcript_path': str(transcript)})
-        first = invoke(sys.executable, budget, input=payload, cwd=target).stdout
-        self.assertIn('additionalContext', json.loads(first)['hookSpecificOutput'])
-        self.assertEqual(invoke(sys.executable, budget, input=payload, cwd=target).stdout, '')
 
 
 if __name__ == '__main__':

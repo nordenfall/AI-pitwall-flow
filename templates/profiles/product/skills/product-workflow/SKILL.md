@@ -95,8 +95,10 @@ reason in `{{PROGRESS_FILE}}`.
   Record the outcome in the backlog and pending manual checks in their section.
   Retain the previous epic in progress. Move older closed sections to
   `{{PROGRESS_ARCHIVE_FILE}}`.
-- Add each decision's index entry and body together. On revision allocate
-  a new `{{DECISION_PREFIX}}NNN`. Update the old status and index, preserving rationale.
+- Add the index row and decision body together. Use the same ID and status
+  in both (`proposed`, `accepted` or `superseded by {{DECISION_PREFIX}}NNN`).
+  On revision assign a new ID and update the old status in both places.
+  Preserve the rationale.
 - Append facts to their progress section. Log pitfalls as `date · lesson · symptom`
   under `{{PITFALLS_SECTION}}` and date the full account identically in the
   progress archive under `{{PITFALLS_FULL_SECTION}}`.

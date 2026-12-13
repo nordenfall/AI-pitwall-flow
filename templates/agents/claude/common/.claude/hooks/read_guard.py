@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse-хук на Read: не пускать чтение большого файла целиком.
-
-Дело не в деньгах: постоянный префикс кэшируется и стоит десятую часть входа.
-Дело во внимании — нужный факт в раздутом контексте находится хуже, и цена
-промаха здесь «неверный ответ», а не «лишние токены». Просим диапазон.
-Пропускает: маленькие файлы, любой вызов с offset/limit, картинки и PDF
-(у них диапазона нет), файлы, которых нет на диске.
-"""
+"""Require a range for large Read requests."""
 import json, os, sys
 
 LIMIT = {{BIG_FILE_LIMIT_KB}} * 1024
@@ -32,15 +25,8 @@ def main():
     if size <= LIMIT:
         return 0
 
-    reason = (
-        f"Файл {os.path.basename(path)} — {size // 1024} KB. Целиком он разбавит "
-        f"контекст на весь остаток сессии, и платишь ты за это не токенами, "
-        f"а точностью: нужный факт среди лишнего находится хуже. "
-        f"Нужен диапазон: сначала Grep по нужному слову, затем Read с "
-        f"offset/limit вокруг находки. Оглавление файла — Bash: "
-        f"grep -n '^#' <путь>. Файл действительно нужен весь — Read с limit "
-        f"побольше, но тогда это осознанная трата, а не побочная."
-    )
+    reason = (f'{os.path.basename(path)} ({(size + 1023) // 1024} KB) exceeds {LIMIT // 1024} KB. '
+              'Search first, then use Read with offset and limit.')
     json.dump({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",

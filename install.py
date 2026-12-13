@@ -92,9 +92,6 @@ def project_templates(profile, agents):
             yield path, claude / 'common' / path
         for path in ('CLAUDE.md', '.claude/settings.json', '.claude/agents/README.md'):
             yield path, claude / profile / path
-        if profile == 'product':
-            path = '.claude/hooks/context_budget.py'
-            yield path, claude / profile / path
     if 'codex' in agents:
         codex = TEMPLATES / 'agents/codex'
         yield f'.agents/{ADD_SUBAGENT_SKILL}', TEMPLATES / 'common' / ADD_SUBAGENT_SKILL
