@@ -39,6 +39,18 @@ LINT_CHECK_INVOCATION=uv run ruff check .
 LINT_FIX_INVOCATION=uv run ruff check --fix .
 ```
 
+## Decision mode
+
+Set `DECISION_MODE=guided` in the values file for a learning project. The
+default is `key`. The `--decision-mode` flag takes precedence at setup.
+Both clients use the same [consultation rules](WORKFLOW.md#decision-modes).
+
+After installation, edit the line under **Decision mode** in
+`.harness/project.md` or ask Main to change it for the project. Keep the
+section heading. The installer reads the live setting when listing keys
+and refreshes the saved copy on the next installation. A task-only request
+leaves project files unchanged apart from any normal task records.
+
 ## Preview and install
 
 ```bash
@@ -122,6 +134,12 @@ For older single-plan projects, [migrate the plan](#migrate-a-combined-plan) fir
    Review any conflicts before using the updater.
 
 ## Update an installation
+
+To add decision modes to an older project, update the skills and merge the
+Decision mode section of `.harness/project.md`, Main's `AGENTS.md` rules,
+the decider and implementer prompts and any custom routing descriptions
+from a reference installation. Choose `key` if no preference is specified.
+Skill updates preserve these local files.
 
 For the [adaptive checks and reporting rules](WORKFLOW.md#implement-and-check),
 [update the skills](HARNESS.md#update-skills) and merge the relevant sections

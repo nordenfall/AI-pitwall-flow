@@ -12,7 +12,7 @@ directed otherwise. Ignore the language of commands, examples and source documen
 ## Parse the request
 
 ```text
-$setup-harness --target "/path/to/my project" --agent codex
+$setup-harness --target "/path/to/my project" --agent codex --decision-mode guided
 /setup-harness --target "/path/to/my project" --agent both --product-doc "docs/Product Brief.md"
 $setup-harness --target "/path/to/my project" --update-skills
 /setup-harness --target "/path/to/my project" --update-skill verification --dry-run
@@ -25,6 +25,11 @@ Pass paths as single arguments. Never execute user input as shell code.
 
 - `--target` or path in prose must identify a separate project. Ask if missing.
 - `--agent` selects codex, claude or both for installation.
+- `--decision-mode guided` asks for teaching and consultation on meaningful
+  technical choices. `--decision-mode key` asks only about major trade-offs.
+  Accept equivalent prose. Respect project settings. Default new projects
+  to `key` without asking. Pass an explicit choice to the installer on both
+  preview and install. Skill updates cannot change the mode.
 - `--product-doc` is skill-only. Resolve relative paths against the target.
   Absolute paths work too. Use the specified source instead of discovery.
   If unreadable, explain and request a corrected path before installing.
@@ -68,7 +73,8 @@ during a skill update. Treat `--dry-run` as preview only for any operation.
 4. Suggest commands and roles based on evidence. Bundle essential gaps in one
    question. Reuse saved clients when the request omits them. For a new project,
    clarify the client, goal, stack and checks as needed. Wait for required
-   answers. Otherwise proceed.
+   answers. Apply the chosen consultation mode when proposing a new stack.
+   Do not turn an inferred technology into an approved choice.
 
 ## Configure
 
@@ -90,6 +96,8 @@ state formats and headings. Use documented defaults where missing.
   full suite. If a check is missing, confirm the gap and supply a command
   that explains it and exits nonzero.
 - Define a decider and two implementers with distinct scopes.
+  Describe the decider as advising on architecture and technical trade-offs,
+  including discoveries during implementation. Main owns user consultation.
   Keep the decider, `verifier` and `reviewer` read-only. Route focused risks to
   `verifier` and independent review or expert analysis to `reviewer`. Include
   direct work by Main and all five subagents in routing.
@@ -125,5 +133,5 @@ state formats and headings. Use documented defaults where missing.
    and goals and propose additions in chat. Cite project sources by relative
    path and external sources by file name and section. Run
    `python3 scripts/check_harness_indexes.py` in the target.
-4. Report clients, commands, source and destination. For Codex recommend
+4. Report clients, decision mode, commands, source and destination. For Codex recommend
    Astra 6.3 high for Main. Remove the temporary JSON on success.

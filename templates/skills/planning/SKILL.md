@@ -1,29 +1,48 @@
 ---
 name: planning
-description: Plan a HARNESS epic or a change with dependencies, open technology choices or cross-module contracts. Skip for a small self-contained edit.
+description: Plan an epic, dependency or shared contract. Consult on open architecture and technical choices, including those discovered during implementation.
 ---
 
 # Plan the work
 
-Main owns the plan and decisions. Look up Records and, when needed, Roles or
+Main owns the plan and coordinates decisions. Look up Records and, when needed, Roles or
 References in the project's `.harness/project.md`. For an epic, read the task
 file header and start a progress section with the epic ID. Keep atomic tasks
 intact. If all required decisions stand, proceed to technical decomposition.
+For a single choice, use only the consultation rules below.
+
+## Consult before committing to a choice
+
+Apply the user's task override or the project `DECISION_MODE` in
+`.harness/project.md` (default `key`). Check relevant accepted decisions.
+Consult at design time and whenever new information changes the plan.
+
+- `key` — ask about major architecture, stack, public behavior, data storage,
+  security boundaries or hard-to-reverse commitments. Give a short comparison,
+  recommendation and main cost. Resolve reversible local details within scope.
+- `guided` — also discuss meaningful local choices before coding. Explain
+  the problem, terms, viable alternatives, trade-offs and recommendation
+  using one concrete input, code path and expected result. Cover failure
+  behavior and how a test would demonstrate the difference. Group related
+  choices into one checkpoint. Skip mechanical edits and settled conventions.
+
+Use the read-only decider for unresolved comparisons that benefit from
+analysis. Pass the mode, scope, constraints and criteria. Main must request
+`xhigh` for a hard-to-reverse choice with conflicting constraints. Main can
+explain a clear trade-off directly. The same approval rules apply either way.
+
+Only Main asks the user. Wait for an explicit choice or delegation of that
+specific decision before dependent edits or assignments. Silence, a proposed
+record or an assumption never counts. Continue independent work. On a changed
+premise, explain the difference and reopen only the affected choice. Preserve
+pending questions and any task override in the checkpoint across handoffs.
 
 ## Functional decomposition
 
 1. Define observable behavior, acceptance criteria, dependencies and unknowns.
-   Check the decision index by topic or ID and read only relevant decisions.
-2. Ask the configured decider to compare options only for unresolved technology
-   choices. Give constraints and criteria. Before calling the decider, Main
-   must request `xhigh` for this assignment if the choice is hard to reverse
-   and conflicting constraints force a trade-off. Otherwise keep the default.
-   A `proposed` choice remains pending.
-   Continue independent work without assuming approval.
-3. Mark material questions with the configured question marker and link each to
-   its task. Ask when an answer matters or record a reversible assumption at
-   the checkpoint. On resolution, remove the marker and question, log the
-   answer and record any non-obvious decision.
+2. Link open questions to tasks with the configured marker. Remove the marker
+   and question on resolution, log the answer and record lasting decisions.
+   Keep proposals pending until resolved. Honor the scope of any delegation.
 
 ## Technical decomposition
 

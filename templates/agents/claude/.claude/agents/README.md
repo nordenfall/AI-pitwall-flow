@@ -2,8 +2,9 @@
 
 Main handles small edits directly. Follow the Required skill triggers in
 `AGENTS.md`. Load `delegation` before preparing an implementer assignment.
-Read Roles and Routing in `.harness/project.md`. The decider recommends
-technology for open choices. The verifier checks a specific risk.
+Read Decision mode, Roles and Routing in `.harness/project.md`. Main consults
+the user under `key` or `guided`. The decider explains architectural and
+technical options. The verifier checks a specific risk.
 The reviewer checks high-impact changes or diagnoses unresolved conflicts.
 These three roles are read-only.
 
@@ -43,6 +44,8 @@ sync when the contract changes.
 
 ## Implementer contract
 
+- Follow Main's consultation mode. Pause dependent work and send Main
+  new reserved choices or departures from the agreed plan before acting.
 - Follow Main's assignment and the role's write limits. Tracked work lives in
   `{{TASKS_FILE}}` under `{{ACTIVE_SECTION}}`. Use fallback documents only for
   missing inputs or conflicts with code. Name those sources in the report.

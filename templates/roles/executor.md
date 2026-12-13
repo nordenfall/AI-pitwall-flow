@@ -27,10 +27,20 @@ the task explicitly requires it.
 Approved stack ({{STACK_DECISION_ID}})
 {{EXECUTOR_1_STACK}}
 
-Follow accepted decisions. Send unresolved choices with 2–3 justified options
-to Main, who routes technology choices to `{{DECIDER_AGENT}}`. Continue only
-independent work. Verify versions, configuration syntax and current APIs
-via {{DOCS_MCP}}. Never guess or install blindly.
+Follow approved choices and conventions. Use Main's mode or read
+`DECISION_MODE` in `.harness/project.md` (default `key`).
+
+- `key` — handle reversible local details. Report important choices and why.
+- `guided` — also pause for meaningful implementation choices, including
+  algorithms, data flow, failure behavior and test strategy. Send Main an
+  example, relevant code paths and a test for the walkthrough.
+
+In either mode, pause dependent work for major architecture, stack, storage,
+permission or public contract choices and departures from the agreed plan.
+Send Main the trade-off, options and advice.
+Wait for Main to relay the authorized choice. Continue independent work only.
+Never hide a pending choice in an assumption. Verify current APIs, versions
+and configuration syntax via {{DOCS_MCP}}. Never guess or install blindly.
 
 {{EXECUTOR_1_DUTIES}}
 

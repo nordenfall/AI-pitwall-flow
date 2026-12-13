@@ -31,6 +31,21 @@ project hooks, the target directory must be a Git repository.
    Use `--product-doc "docs/Product Brief.md"` to select a source. Paths
    can be absolute or relative to `--target`.
 
+## How much to discuss
+
+| Mode | Before implementation | After implementation |
+| --- | --- | --- |
+| `key` (default) | Choose major architecture, contracts, data handling and costly commitments. Main handles reversible details. | Get a short summary of the approach and its main trade-off. |
+| `guided` | Also discuss meaningful technical choices, alternatives and consequences before dependent work starts. | Follow a concrete example through the changed code and a test. |
+
+For a learning project, add `--decision-mode guided` to either setup command.
+To switch for one task, tell Main “Walk me through this change in guided mode”
+or “Ask me only about key decisions for this task.” To switch permanently,
+change `DECISION_MODE` under **Decision mode** in `.harness/project.md`.
+
+The decider advises Main. Main asks you, including when a new trade-off
+appears mid-task. [See the same task in both modes](WORKFLOW.md#decision-modes).
+
 ## How Main handles a task
 
 Main chooses who implements the change based on scope, then selects a review

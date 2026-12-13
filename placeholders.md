@@ -20,6 +20,7 @@ names. Installed skills are identical across projects. The
 | Field | What to supply | Example |
 | --- | --- | --- |
 | `PROJECT_NAME` | Project name | `acme-billing` |
+| `DECISION_MODE` | Project consultation policy, `key` (default) or `guided` | `guided` |
 | `PROJECT_CONTEXT` | Short summary shared by Main and all roles | Billing API and account dashboard |
 | `PROD_ENVIRONMENT` | Actual deployment environment, including any live data or constraints | Local prototype with synthetic data |
 | `STACK` | One-line description of the approved stack | Python, Django, SQLite |
@@ -101,8 +102,8 @@ hyphens and underscores. The last two names are reserved. The
 | `AGENT_ROUTING_TABLE` | A table mapping situations to Main or a specific role, including the two review routes |
 | `STOP_TOPICS` | Topics excluded from recommendations and designs |
 | `DECIDER_AGENT` | Decider name and filename stem, such as `solution-architect` |
-| `DECIDER_DESCRIPTION` | Trigger for a technology decision |
-| `DECIDER_OPEN_CHOICES` | Technology questions that remain open |
+| `DECIDER_DESCRIPTION` | Trigger for architecture and technical comparisons |
+| `DECIDER_OPEN_CHOICES` | Known open choices at setup. Later discoveries can also require consultation. |
 | `DECIDER_INPUT_FALLBACK` | Where to look for missing constraints or requirements |
 | `EXECUTOR_N_NAME` | Implementer name and filename stem, such as `api-developer` |
 | `EXECUTOR_N_DESCRIPTION` | Specific trigger, such as implementing approved HTTP routes |

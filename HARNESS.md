@@ -20,6 +20,8 @@ $setup-harness --target "/path/to/my project" --agent codex
 
 The `--agent` option selects the target integration. Use `both` to install both
 clients. Include the task and any role or effort preferences in the request.
+For a learning project, add `--decision-mode guided` or ask for guided
+consultation in your own words. New projects default to `key` without a prompt.
 For a preview, ask the skill to show the installation plan without writing files.
 
 The [setup skill](.agents/skills/setup-harness/SKILL.md) inspects project
@@ -52,12 +54,16 @@ before the preview.
 | --- | --- |
 | `--target PATH` | Required for installation and preview. Optional for listing keys. |
 | `--agent codex`, `--agent claude` or `--agent both` | Defaults to the saved clients, or Claude Code on a fresh install. |
+| `--decision-mode key` or `--decision-mode guided` | Select [consultation depth](WORKFLOW.md#decision-modes) on installation. Overrides the values file. Omit during skill updates. |
 | `--list-keys` | Prints fields for the selected clients. Shows saved model and effort settings or the defaults for each role. |
 | `--values FILE` | Reads `KEY=value` lines. Use `@path` for a value stored in another file. |
 | `--values-json FILE` | Alternative to `--values`. Reads a JSON object of literal strings, including multiline text. |
 | `--dry-run` | Preview installation or skill updates without writing to the target. |
 | `--update-skills` | Synchronize all catalogued skills for the installed clients. |
 | `--update-skill NAME` | Synchronize one named skill. |
+
+After installation, [change the mode in project settings](CUSTOMIZE.md#decision-mode).
+Reinstalling with a conflicting mode stops before overwriting project files.
 
 Explicit values take precedence over saved values, then defaults. Missing
 required fields prompt in an interactive terminal and fail in unattended runs.

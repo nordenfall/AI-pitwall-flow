@@ -50,6 +50,8 @@ ROLE_DEFAULTS = {
     for role, (model, effort) in roles.items()
     for setting, value in (('MODEL', model), ('REASONING_EFFORT', effort))
 }
+DECISION_MODES = ('key', 'guided')
+DEFAULTS = {**ROLE_DEFAULTS, 'DECISION_MODE': 'key'}
 
 OPTIONAL = {
     'PROXY_COMMAND', 'PROXY_READ_SUBCOMMAND',
@@ -221,6 +223,23 @@ def render_role(prefix, body, values, agent):
     return f'.codex/agents/{name}.toml', header + f'developer_instructions = """\n{instructions}"""\n'
 
 
+def project_decision_mode(target):
+    if target is None:
+        return None
+    settings = checked_path(target, PROJECT_SETTINGS)
+    if not settings.exists():
+        return None
+    text = settings.read_text(encoding='utf-8')
+    sections = re.split(r'^## Decision mode[ \t]*$', text, flags=re.M)
+    if len(sections) == 1:
+        return DEFAULTS['DECISION_MODE']  # Older projects have no mode section.
+    section = sections[1].split('\n## ', 1)[0]
+    modes = re.findall(r'^[ \t]*`?DECISION_MODE=([^`\n]*)`?[ \t]*$', section, re.M)
+    if len(sections) != 2 or len(modes) != 1 or modes[0] not in DECISION_MODES:
+        raise ValueError(f'{PROJECT_SETTINGS}: expected one DECISION_MODE set to key or guided')
+    return modes[0]
+
+
 def install(args, target, versions):
     saved_path = checked_path(target, '.harness.values') if target is not None else None
     saved = read_values(saved_path) if saved_path is not None and saved_path.exists() else {}
@@ -252,9 +271,14 @@ def install(args, target, versions):
             keys.update((f'{key}_MODEL', f'{key}_REASONING_EFFORT'))
     if 'claude' in agents:
         expand_legacy_models(saved)
+    installed_mode = project_decision_mode(target)
+    if installed_mode:
+        saved['DECISION_MODE'] = installed_mode
     if args.list_keys:
         for key in sorted(keys):
-            value = saved.get(key, ROLE_DEFAULTS[key]) if key in ROLE_DEFAULTS else ''
+            value = saved.get(key, DEFAULTS[key]) if key in DEFAULTS else ''
+            if key == 'DECISION_MODE' and args.decision_mode:
+                value = args.decision_mode
             print(f'{key}={value}')
         return
 
@@ -262,11 +286,19 @@ def install(args, target, versions):
     values_file = values_arg.resolve() if values_arg else None
     read_explicit = read_json_values if args.values_json else read_values
     explicit = read_explicit(values_file) if values_file else {}
+    if args.decision_mode:
+        explicit['DECISION_MODE'] = args.decision_mode
     if 'claude' in agents:
         expand_legacy_models(explicit)
     values = get_values(keys, saved, explicit, target, values_file,
-                        literal=args.values_json is not None,
-                        defaults=ROLE_DEFAULTS)
+                        literal=args.values is None,
+                        defaults=DEFAULTS)
+    decision_mode = values['DECISION_MODE']
+    if decision_mode not in DECISION_MODES:
+        raise ValueError('DECISION_MODE must be key or guided')
+    if installed_mode and decision_mode != installed_mode:
+        raise ValueError(f'Existing settings are preserved. Set `DECISION_MODE={decision_mode}` '
+                         f'under ## Decision mode in {PROJECT_SETTINGS} before reinstalling.')
 
     for key in STATE_FILES + ARCHIVE_FILES:
         path = values[key]
@@ -360,6 +392,7 @@ def install(args, target, versions):
 
     prefix = '[dry-run] ' if args.dry_run else ''
     print(f'{prefix}Clients: {", ".join(agents)}')
+    print(f'{prefix}Decision mode: {decision_mode}')
     for path, (content, mode) in sorted(files.items()):
         if path.exists():
             action = 'unchanged' if path.read_bytes() == content else 'kept existing'
@@ -381,6 +414,8 @@ def main():
     parser.add_argument('--target', type=Path, help='target directory')
     parser.add_argument('--agent', choices=(*CLIENTS, 'both'),
                         help='client selection (defaults to claude for new projects)')
+    parser.add_argument('--decision-mode', choices=DECISION_MODES,
+                        help='consult on key choices (default) or guide technical decisions')
     values_options = parser.add_mutually_exclusive_group()
     values_options.add_argument('--values', type=Path, help='file of KEY=value entries')
     values_options.add_argument('--values-json', type=Path, help='JSON file containing an object with string values')
@@ -396,8 +431,8 @@ def main():
     if target is not None and (target == ROOT or ROOT in target.parents or target in ROOT.parents):
         parser.error('the target and HARNESS must be separate directories and neither may contain the other')
     updating = args.update_skills or args.update_skill is not None
-    if updating and (args.values or args.values_json):
-        parser.error('skill updates use installed settings. Omit --values and --values-json.')
+    if updating and (args.values or args.values_json or args.decision_mode):
+        parser.error('skill updates use installed settings. Omit --values, --values-json and --decision-mode.')
     if updating and not target.is_dir():
         parser.error('skill updates require an existing target')
     try:

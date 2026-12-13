@@ -18,6 +18,12 @@ Check prerequisites before dependent steps. Keep unresolved choices with Main.
 
 ## Assignment
 
+Pass the active decision mode, settled choices and limits to every implementer.
+Do not delegate implementation of choices awaiting the user. New major
+choices in `key`, and meaningful technical choices in `guided`, pause only
+dependent work. Return them to Main for consultation under `planning`.
+Resume with the user's decision. A changed plan requires renewed consultation.
+
 Before dispatch, Main must assess each implementer separately. Request
 `high` for this assignment if correctness depends on interacting business
 rules, concurrency or complex dependencies such as ordered updates across
@@ -35,5 +41,6 @@ A parallel assignment does not raise the other implementer's effort.
 Require changes with `path:line` and verification commands with `PASS`, `FAIL`
 or `NOT RUN` and outcomes. Include assumptions and open decisions only when
 relevant. Check outstanding criteria and affected consumers after integration.
-Resolve conflicts with the owner. Main alone updates records, grouping related
-steps by outcome.
+Resolve conflicts with the owner. Check the diff against agreements and
+consult the user on deviations before acceptance. Main alone updates
+records, grouping related steps by outcome.

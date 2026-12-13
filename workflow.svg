@@ -9,9 +9,9 @@
 <g aria-label="Start with the request">
   <text x="36" y="55" font-size="38" fill="#172f49" font-weight="700">How Main chooses skills and agents</text>
   <rect x="36" y="82" width="1008" height="100" rx="16" fill="#172f49"/>
-  <text x="62" y="122" font-size="26" fill="#ffffff" font-weight="700">Define the expected outcome</text>
+  <text x="62" y="122" font-size="26" fill="#ffffff" font-weight="700">Define the outcome and consultation mode</text>
   <text x="1017" y="121" font-size="19" fill="#a9e7dd" font-weight="700" text-anchor="end">Main  /  Astra 6.3 High</text>
-  <text x="62" y="157" font-size="20" fill="#ffffff">Share a scoped baseline. Run all tests first for critical or uncertain changes.</text>
+  <text x="62" y="157" font-size="20" fill="#ffffff">Key decisions by default. Guided mode adds technical choices and a code walkthrough.</text>
   <path d="M540 182V202H196V223" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
   <path d="M540 202H712V223" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 </g>
@@ -19,7 +19,7 @@
   <rect x="36" y="225" width="320" height="374" rx="16" fill="#ffffff" stroke="#d6e1eb" stroke-width="1.6"/>
   <text x="60" y="263" font-size="17" fill="#00695f" font-weight="700">SMALL, CLEAR CHANGE</text>
   <text x="60" y="307" font-size="26" fill="#172f49" font-weight="700">Main works alone</text>
-  <text x="60" y="347" font-size="19" fill="#394f68">Go straight to the code.</text>
+  <text x="60" y="347" font-size="19" fill="#394f68">Check for open choices.</text>
   <text x="60" y="375" font-size="19" fill="#394f68">Skip epic planning and</text>
   <text x="60" y="403" font-size="19" fill="#394f68">agent assignments.</text>
   <path d="M60 430H332" fill="none" stroke="#d6e1eb" stroke-width="2" stroke-linejoin="round"/>
@@ -33,10 +33,10 @@
   <rect x="380" y="225" width="664" height="178" rx="16" fill="#ffffff" stroke="#d6e1eb" stroke-width="1.6"/>
   <rect x="404" y="246" width="118" height="34" rx="8" fill="#d9f1ec"/>
   <text x="463" y="269" font-size="18" fill="#00695f" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">planning</text>
-  <text x="538" y="270" font-size="21" fill="#172f49" font-weight="700">Epic, dependency or shared contract</text>
+  <text x="538" y="270" font-size="21" fill="#172f49" font-weight="700">Epic, open choice or shared contract</text>
   <text x="404" y="310" font-size="20" fill="#00695f" font-weight="700">1</text>
-  <text x="432" y="310" font-size="19" fill="#394f68">Define behavior, dependencies and open questions.</text>
-  <text x="432" y="338" font-size="18" fill="#604198" font-weight="700">Open technology choice? Ask the Decider (Astra High).</text>
+  <text x="432" y="310" font-size="19" fill="#394f68">Clarify behavior, dependencies and open questions.</text>
+  <text x="432" y="338" font-size="18" fill="#604198" font-weight="700">Decider advises. Main confirms open choices.</text>
   <text x="404" y="378" font-size="20" fill="#00695f" font-weight="700">2</text>
   <text x="432" y="378" font-size="19" fill="#394f68">Set contracts, write boundaries, task order and checks.</text>
   <path d="M712 403V428" fill="none" stroke="#587187" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>

@@ -16,6 +16,25 @@ and delegation for them. Search before reading ranges. Redirect long output to f
 Check requirements in `{{GOAL_FILE}}`. Resume at `[>]` or unfinished work in
 `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}`. Read only relevant `{{PROGRESS_FILE}}` entries.
 
+## Decision mode
+
+Before design or edits, Main checks `DECISION_MODE` in `.harness/project.md`
+(`key` if absent). Honor task overrides through handoff. Only change the
+project setting on request. Pass the mode and agreed boundaries to agents.
+
+- `key` — ask about major architecture, stack, public contracts, storage,
+  permissions or costly commitments. Resolve reversible local details and
+  briefly summarize the important choices and trade-offs.
+- `guided` — also explain and agree on meaningful implementation choices,
+  including algorithms, data flow, error handling and tests. Afterward walk
+  through the actual code and a test with `path:line` references.
+
+For choices covered by the mode, Main must get explicit approval or delegated
+authority for that choice before dependent edits or assignments, even when
+working alone. Group related questions. Continue independent work. If assumptions
+change mid-task, reopen affected choices first. Check the diff against agreements.
+Follow settled decisions and routine conventions without asking again.
+
 ## Required skill triggers
 
 Main must load and follow each matching skill before acting. Skip others.
@@ -24,7 +43,7 @@ Reuse current instructions in context. Subagents follow their role limits.
 
 | Skill | Trigger | Load before |
 | --- | --- | --- |
-| `planning` | Epic, open technology choice, task dependency or shared contract | Starting the epic, decomposing, choosing or defining contracts |
+| `planning` | Epic, choice requiring consultation, task dependency or shared contract | Starting the epic, decomposing, choosing or defining contracts |
 | `delegation` | Even one implementer or independent explorer | Drafting assignments or allocating files |
 | `verification` | Review request, complex evidence, integration risk, doubt or high impact | Assessing evidence or routing review |
 | `debugging` | Unexplained or intermittent failure, conflicting evidence or competing causes | Investigation or expert escalation |

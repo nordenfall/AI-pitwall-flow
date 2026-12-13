@@ -65,7 +65,7 @@ def make_values(folder, agent, **overrides):
             entries[key] = f'executor-{number}' if field == 'NAME' else VALUES['EXECUTOR_' + field]
         elif key.endswith('_DESCRIPTION'):
             entries[key] = 'Проверка: описание с "кавычками" и #'
-        elif key.startswith(('CODEX_', 'CLAUDE_')):
+        elif key.startswith(('CODEX_', 'CLAUDE_')) or key == 'DECISION_MODE':
             entries[key] = default
         else:
             entries[key] = VALUES.get(key, 'Описание для ' + key)
@@ -165,6 +165,67 @@ class InstallTest(unittest.TestCase):
                 invoke(INIT, '--target', target)
                 self.assertEqual((target / '.claude').exists(), agent in ('claude', 'both'))
                 self.assertEqual((target / '.codex').exists(), agent in ('codex', 'both'))
+
+    def test_decision_mode_shared_across_clients(self):
+        for agent in ('codex', 'claude', 'both'):
+            target = self.base / agent
+            values = make_values(self.base, agent, DECISION_MODE='guided')
+            self.install(target, agent, values)
+            self.assertIn('DECISION_MODE=guided', (target / '.harness/project.md').read_text())
+            self.assertIn('DECISION_MODE=guided', (target / '.harness.values').read_text())
+            self.assertIn('DECISION_MODE=guided', invoke(INIT, '--target', target, '--list-keys').stdout)
+            main = (target / 'AGENTS.md').read_text()
+            self.assertIn('DECISION_MODE', main)
+            self.assertIn('explicit approval', ' '.join(main.split()))
+            for name in ('architect', 'executor-1', 'executor-2'):
+                prompts = []
+                if agent != 'codex':
+                    prompts.append((target / f'.claude/agents/{name}.md').read_text())
+                if agent != 'claude':
+                    role = tomllib.loads((target / f'.codex/agents/{name}.toml').read_text())
+                    prompts.append(role['developer_instructions'])
+                for prompt in prompts:
+                    self.assertIn('`guided`', prompt)
+                    self.assertIn('`key`', prompt)
+                    self.assertNotIn('DECISION_MODE=guided', prompt)
+            before = (target / '.harness/project.md').read_bytes()
+            invoke(INIT, '--target', target, '--update-skills')
+            self.assertEqual(before, (target / '.harness/project.md').read_bytes())
+
+    def test_decision_mode_default_and_project_override(self):
+        values = make_values(self.base, 'codex')
+        self.assertIn('DECISION_MODE=key\n', values.read_text())
+        values.write_text(values.read_text().replace('DECISION_MODE=key\n', ''))
+        target = self.base / 'mode'
+        self.install(target, 'codex', values)
+        settings = target / '.harness/project.md'
+        self.assertIn('DECISION_MODE=key', settings.read_text())
+        settings.write_text(settings.read_text().replace('DECISION_MODE=key', 'DECISION_MODE=guided'))
+        snapshot = settings.read_bytes()
+        self.assertIn('DECISION_MODE=guided', invoke(INIT, '--target', target, '--list-keys').stdout)
+        invoke(INIT, '--target', target)
+        self.assertEqual(settings.read_bytes(), snapshot)
+        self.assertIn('DECISION_MODE=guided', (target / '.harness.values').read_text())
+        blocked = invoke(INIT, '--target', target, '--decision-mode', 'key', check=False)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn('.harness/project.md', blocked.stderr)
+        self.assertEqual(settings.read_bytes(), snapshot)
+        self.assertIn('DECISION_MODE=guided', (target / '.harness.values').read_text())
+
+    def test_decision_mode_cli_precedence_and_preview(self):
+        values = make_values(self.base, 'both')
+        target = self.base / 'choice'
+        args = ('--decision-mode', 'guided')
+        result = self.install(target, 'both', values, *args, '--dry-run')
+        self.assertIn('Decision mode: guided', result.stdout)
+        self.assertFalse(target.exists())
+        self.install(target, 'both', values, *args)
+        settings = target / '.harness/project.md'
+        self.assertIn('DECISION_MODE=guided', settings.read_text())
+        self.assertEqual(invoke(INIT, '--target', target, '--update-skills',
+                                *args, check=False).returncode, 2)
+        settings.write_text(settings.read_text().replace('DECISION_MODE=guided', 'DECISION_MODE=wrong'))
+        self.assertNotEqual(invoke(INIT, '--target', target, check=False).returncode, 0)
 
     def test_single_workflow_cli(self):
         self.assertNotIn('--profile', invoke(INIT, '--help').stdout)
@@ -597,6 +658,7 @@ class InstallTest(unittest.TestCase):
 
     def test_preflight_rejects_invalid_render_and_paths(self):
         for number, overrides in enumerate((
+            {'DECISION_MODE': 'unsupported'},
             {'PROJECT_NAME': '{{UNRESOLVED}}'},
             {'TASKS_FILE': '../outside.md'},
             {'TASKS_FILE': 'AGENTS.md'},

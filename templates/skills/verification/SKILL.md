@@ -14,6 +14,10 @@ Reuse results only for unchanged inputs and conditions. Resolve failures
 before review. Explain skipped checks and run an alternative or document
 the gap.
 
+Compare the result with agreed decisions. Flag unapproved deviations to
+Main before acceptance. In `guided`, explain the code path and test that
+show how the approach works. In `key`, summarize significant trade-offs.
+
 ## Choose one route by highest remaining risk
 
 - **Local and verified.** Accept directly.

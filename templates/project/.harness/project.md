@@ -4,6 +4,13 @@ Shared by both clients. Read only the sections needed for the current task.
 Main owns these settings. Keep paths and role names aligned with installed
 instructions, wrappers, hooks and records. All paths are project-relative.
 
+## Decision mode
+
+`DECISION_MODE={{DECISION_MODE}}`
+
+Use `key` for major choices or `guided` for learning. A task override expires
+with the task. See the decision rules in `AGENTS.md`.
+
 ## Project
 
 {{PROJECT_NAME}} · {{STACK}} ({{STACK_DECISION_ID}})
@@ -33,7 +40,7 @@ instructions, wrappers, hooks and records. All paths are project-relative.
 
 ## Roles
 
-- Technology choices — `{{DECIDER_AGENT}}`
+- Architecture and technical trade-offs — `{{DECIDER_AGENT}}`
 - Implementer `{{EXECUTOR_1_NAME}}` — {{EXECUTOR_1_SCOPE}}
 - Implementer `{{EXECUTOR_2_NAME}}` — {{EXECUTOR_2_SCOPE}}
 - Focused checks — `verifier`

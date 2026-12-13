@@ -15,7 +15,7 @@ context. Recheck the conditions when scope, risk or evidence changes.
 
 | Skill | Load before | Result |
 | --- | --- | --- |
-| [planning](templates/skills/planning/SKILL.md) | Starting an epic, choosing technology or planning dependencies and contracts | Ready tasks, contract decisions and explicit blockers |
+| [planning](templates/skills/planning/SKILL.md) | Starting an epic, consulting on a choice or planning dependencies and contracts | Ready tasks, contract decisions and explicit blockers |
 | [delegation](templates/skills/delegation/SKILL.md) | Preparing an implementation or exploration assignment | Scoped assignments, ownership and evidence for integration |
 | [verification](templates/skills/verification/SKILL.md) | Starting a requested review, assessing complex evidence or routing a specific concern or material risk | One review route and an acceptance decision |
 | [debugging](templates/skills/debugging/SKILL.md) | Investigating unexplained or intermittent failures, conflicting evidence or competing causes | Reproduction, competing explanations and a distinguishing test |
@@ -47,12 +47,46 @@ symptom before reading individual records. Retrieve a decision by ID or an
 archived account by date and symptom. Read an entire indexed file only when
 the task explicitly requires it.
 
+## Decision modes
+
+Main reads the shared project setting and honors a task-specific override.
+A one-task override survives a checkpoint and ends when the task closes.
+Use the current conversation language. The decider compares alternatives
+when analysis is useful. Main can handle a simple choice directly. Only
+Main asks the user and records the result.
+
+| Decision | `key` (default) | `guided` |
+| --- | --- | --- |
+| New architecture, stack, external contract, persistence, permissions or costly commitment | Ask before committing. Recommend an option and explain its main trade-off. | Ask before committing. Explain the concepts, viable alternatives and consequences with an example. |
+| A reversible local choice with real trade-offs | Decide within scope and summarize important choices. | Explain the algorithm, data flow, error policy or test strategy and get agreement first. |
+| Established convention, formatting, trivial naming | Follow the convention. | Follow the convention. Explain it if useful to the walkthrough. |
+| A discovery invalidates an agreement | Reopen the affected choice. | Reopen it and show what changed in the code or evidence. |
+
+For example, imagine a CSV importer. In both modes, ask whether a bad row
+should reject the file or allow a partial import. That changes what users
+see. Once the user chooses atomic imports, a local buffering strategy can
+remain open.
+
+- In `key`, Main can choose a bounded buffer within the approved memory limit
+  and summarize the trade-off after verification.
+- In `guided`, Main explains buffering versus streaming to a transaction,
+  shows what happens when row 50 fails and recommends a choice. Wait for
+  the user before writing dependent code. Afterward trace row 50 through
+  the actual functions and link the test that proves no rows were committed.
+
+Group related questions and accept explicit delegation of a particular
+choice. Reuse settled decisions. Silence or a proposed record never grants
+approval. If a new choice surfaces during coding, debugging or review, pause
+only dependent work, even for a small edit without subagents. Implementers
+send the alternatives to Main. Main consults the user, records durable
+decisions and resumes affected assignments with the agreed constraints.
+Check the final diff against these decisions before accepting it.
+
 ## Plan an epic
 
 1. **Define behavior.** Main identifies expected outcomes, dependencies and
-   open questions. Check accepted decisions first. Ask the decider to compare
-   options only for unresolved technology choices. A `proposed` decision is
-   pending. Main records the decision once it is accepted.
+   open questions. Check accepted decisions first. Apply the consultation
+   rules above. A `proposed` decision stays pending until resolved.
 2. **Plan implementation.** For ready components, specify contracts, file
    ownership, execution order, acceptance criteria and verification commands.
    Keep atomic tasks intact. For changes across modules, trace the behavior
@@ -95,7 +129,7 @@ Main can work alone, delegate one component or assign both implementers to
 independent outcomes. Parallel changes require an agreed contract and disjoint
 write paths. Give each shared file one owner. Avoid nested delegation.
 
-Include the task ID, outcome, acceptance criteria, relevant stack, example,
+Include the decision mode, settled choices, task ID, outcome, criteria, stack, example,
 contract, allowed paths, scoped checks and conversation language. Main owns
 integrated checks. Each implementer returns **Changes** with `path:line` and
 **Verification** with commands, results and gaps. Include **Assumptions** and
