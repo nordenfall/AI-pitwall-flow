@@ -114,6 +114,14 @@ class InstallTest(unittest.TestCase):
                 if agent != 'claude':
                     self.assertNotIn('mcp_servers', tomllib.loads((target / '.codex/config.toml').read_text()))
                 registry = json.loads((target / '.harness/skills.json').read_text())['clients']
+                main = (target / 'AGENTS.md').read_text()
+                self.assertNotIn('setup-harness', main)
+                rules = main.split('## Required skill triggers\n', 1)[1].split('\n## ', 1)[0]
+                self.assertIn('must load and follow', rules)
+                triggers = re.findall(r'^\| `([a-z-]+)` \| ([^|\n]+) \| ([^|\n]+) \|$', rules, re.M)
+                self.assertCountEqual([name for name, _, _ in triggers], SKILLS)
+                for name, condition, action in triggers:
+                    self.assertTrue(condition.strip() and action.strip(), name)
                 settings = (target / '.harness/project.md').read_text()
                 self.assertIn('TASKS.md', settings)
                 self.assertIn('Описание для AGENT_ROUTING_TABLE', settings)
@@ -130,7 +138,6 @@ class InstallTest(unittest.TestCase):
                         body = (installed / name / 'SKILL.md').read_bytes()
                         self.assertEqual(body, (ROOT / 'templates/skills' / name / 'SKILL.md').read_bytes())
                         self.assertEqual(hashlib.sha256(body).hexdigest(), registry[client][name]['sha256'])
-                        self.assertIn(f'`{name}`', (target / 'AGENTS.md').read_text())
                 if agent != 'codex':
                     self.assertTrue((target / 'CLAUDE.md').read_text().startswith('@AGENTS.md\n'))
                     hook = json.loads((target / '.claude/settings.json').read_text())['hooks']
@@ -220,6 +227,20 @@ class InstallTest(unittest.TestCase):
                 self.assertIn("Reuse Main's baseline", prompt)
                 self.assertIn('write a failing test first', ' '.join(prompt.split()))
                 self.assertIn('without weakening tests', ' '.join(prompt.split()))
+
+    def test_setup_skill_is_required_in_source_repository(self):
+        self.assertIn('must load and follow `setup-harness` before', (ROOT / 'AGENTS.md').read_text())
+        self.assertTrue((ROOT / 'CLAUDE.md').read_text().startswith('@AGENTS.md\n'))
+
+    def test_debugging_trigger_in_diagnostic_roles(self):
+        target = self.base / 'repo'
+        self.install(target, 'both', make_values(self.base, 'both'))
+        for name in ('executor-1', 'executor-2', 'reviewer'):
+            with self.subTest(role=name):
+                claude = (target / f'.claude/agents/{name}.md').read_text()
+                codex = tomllib.loads((target / f'.codex/agents/{name}.toml').read_text())
+                for prompt in (claude, codex['developer_instructions']):
+                    self.assertIn('must load and follow `debugging`', ' '.join(prompt.split()))
 
     def test_index_rule_is_shared_by_all_agents(self):
         target = self.base / 'repo'

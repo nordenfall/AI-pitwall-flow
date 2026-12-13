@@ -43,8 +43,10 @@ tests. Investigate a suspect test separately and report the evidence to Main.
 Propose unapproved dependencies, public signature changes and external contract
 changes to Main. Apply them only when explicitly authorized in the assignment.
 
-For unexplained failures, use `debugging` when available. Send conflicting
-evidence and tested hypotheses to Main for any escalation.
+Before investigating an unexplained or intermittent failure or conflicting
+evidence, you must load and follow `debugging`. Reuse current instructions
+already in context. If unavailable, report the gap to Main. Skip it for
+known causes. Send tested hypotheses and evidence to Main for any escalation.
 
 ## Boundaries
 

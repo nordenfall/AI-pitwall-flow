@@ -8,22 +8,22 @@ are independent. Who should implement the change? How much review does it need?
 
 ## Skills on demand
 
-[Main's instructions](templates/project/AGENTS.md) keep the essential rules
-for language, context, mandatory checks, risk and progress available throughout
-a session. Match the task to a procedure only when needed. These skills can
-be used independently. They are not a sequence of mandatory steps.
+[Main's instructions](templates/project/AGENTS.md#required-skill-triggers)
+define when each skill is required. Before each matching action, Main must
+load and follow the relevant instructions. Reuse them while current and in
+context. Recheck the conditions when scope, risk or evidence changes.
 
-| Skill | When to use it | Result |
+| Skill | Load before | Result |
 | --- | --- | --- |
-| [planning](templates/skills/planning/SKILL.md) | Starting an epic or resolving dependencies | Ready tasks, contract decisions and explicit blockers |
-| [delegation](templates/skills/delegation/SKILL.md) | Assigning work to one or more agents | Scoped assignments, ownership and evidence for integration |
-| [verification](templates/skills/verification/SKILL.md) | Assessing nontrivial criteria or a material risk | One review route and an acceptance decision |
-| [debugging](templates/skills/debugging/SKILL.md) | Investigating an unexplained failure | Reproduction, competing explanations and a distinguishing test |
-| [project-memory](templates/skills/project-memory/SKILL.md) | Revising decisions, keeping indexes consistent or closing an epic | Linked records and archives |
-| [add-subagent](templates/skills/add-subagent/SKILL.md) | Creating a persistent role on request | A client-specific role definition |
+| [planning](templates/skills/planning/SKILL.md) | Starting an epic, choosing technology or planning dependencies and contracts | Ready tasks, contract decisions and explicit blockers |
+| [delegation](templates/skills/delegation/SKILL.md) | Preparing an implementation or exploration assignment | Scoped assignments, ownership and evidence for integration |
+| [verification](templates/skills/verification/SKILL.md) | Starting a requested review, assessing complex evidence or routing a specific concern or material risk | One review route and an acceptance decision |
+| [debugging](templates/skills/debugging/SKILL.md) | Investigating unexplained or intermittent failures, conflicting evidence or competing causes | Reproduction, competing explanations and a distinguishing test |
+| [project-memory](templates/skills/project-memory/SKILL.md) | Editing decisions, pitfalls or indexes, reconciling history, archiving or closing an epic | Linked records and archives |
+| [add-subagent](templates/skills/add-subagent/SKILL.md) | Designing, creating or porting a persistent role on request | A client-specific role definition |
 
 For example, Main can fix and test a simple validation bug directly. An
-intermittent failure can call for `debugging` in the same session. If the fix
+intermittent failure requires `debugging` before investigation. If the fix
 changes permissions, `verification` guides the independent review. A routine
 progress entry needs no archive procedure.
 

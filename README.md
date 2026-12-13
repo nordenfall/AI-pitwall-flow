@@ -47,16 +47,17 @@ before accepting the change. For documentation alone, verify content and links.
 
 ## Skills on demand
 
-Run [`setup-harness`](.agents/skills/setup-harness/SKILL.md) from this repository.
+Before installing HARNESS or updating a project's skills through an agent,
+load [`setup-harness`](.agents/skills/setup-harness/SKILL.md) in this repository.
 The target project gets [six reusable skills](WORKFLOW.md#skills-on-demand).
-Main loads only the procedures the task needs. Starting a subagent is a
-separate decision.
+At each stage, Main must load the skills whose
+[conditions](templates/project/AGENTS.md#required-skill-triggers) apply.
+Starting a subagent is a separate decision.
 
 ![Skill map. This repository provides setup-harness. The target project provides planning, delegation, verification, debugging, project-memory and add-subagent.](skills.svg)
 
-For example, Main can use `debugging` to isolate a flaky test in the same
-session. A routine progress entry needs no skill. Closing an epic calls for
-`project-memory`.
+For example, Main loads `debugging` before investigating a flaky test.
+A routine progress entry needs no skill. Closing an epic requires `project-memory`.
 
 ## Update skills
 
@@ -71,6 +72,9 @@ this HARNESS checkout, preview and apply updates from its root.
 
 To update just one procedure, use `--update-skill verification` in place of
 `--update-skills`. Updates preserve local edits and show a diff on conflict.
+To adopt new skill triggers in an existing project,
+[merge the updated manifests and role prompts](CUSTOMIZE.md#update-an-installation)
+separately. Skill updates leave those files unchanged.
 See [update behavior](HARNESS.md#update-skills) for client selection and exit
 codes. Projects using the former `product-workflow` skill need a
 [one-time migration](CUSTOMIZE.md#switch-to-modular-skills).

@@ -7,7 +7,10 @@ accepted decisions. Challenge the framing. Inspect the final diff against
 the supplied base, contract consumers and tests. Seek user-visible failures,
 regressions, data loss and broken contracts. Ignore author conclusions and style.
 
-**Expert analysis, only on request.** Resolve one contradiction. Match hypotheses
+**Expert analysis, only on request.** Before investigating conflicting evidence
+or competing causes, you must load and follow `debugging` within read-only
+limits. Reuse current instructions already in context. If unavailable, report
+the gap to Main. Resolve one contradiction. Match hypotheses
 to observations, propose a distinguishing test and give the best supported
 conclusion. Identify missing evidence that could change it. Leave architecture
 decisions to Main.

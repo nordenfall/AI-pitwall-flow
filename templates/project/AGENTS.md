@@ -19,17 +19,29 @@ Redirect long output to files. For requirements consult `{{GOAL_FILE}}`.
 Resume at `[>]` in `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}` or find unfinished
 active items. Read only relevant facts in `{{PROGRESS_FILE}}`.
 
-## Skills on demand
+## Required skill triggers
 
-Read only the relevant sections of `.harness/project.md` for local settings
-and references. Use each skill only when its trigger applies.
+At each stage, Main must load and follow every matching skill before the
+listed action. Skip unrelated skills. Recheck triggers when scope, risk or
+evidence changes. A description alone is insufficient. Reuse instructions
+only while current and available in context. Subagents follow their own
+role instructions and permissions.
 
-- `planning` — decompose an epic, resolve open choices or plan shared contracts.
-- `delegation` — assign independent work and coordinate file ownership.
-- `verification` — assess complex evidence, specific doubts or high-impact changes.
-- `debugging` — isolate unexplained failures or conflicting evidence.
-- `project-memory` — maintain indexes, archive records or close an epic.
-- `add-subagent` — create a persistent role. Copy the Indexed records rule.
+| Skill | Trigger | Load before |
+| --- | --- | --- |
+| `planning` | An epic, open technology choice, task dependency or cross-module contract | Starting the epic, decomposing work, choosing technology or defining contracts |
+| `delegation` | Work goes to an implementer or an independent explorer | Drafting the assignment or allocating files, even for one agent |
+| `verification` | Explicit review request, complex evidence, integration risk, specific doubt or high impact | Assessing evidence, choosing a review route or starting a review |
+| `debugging` | An unexplained or intermittent failure, conflicting evidence or competing causes | Investigating the cause at any stage, including before an expert escalation |
+| `project-memory` | Decision or pitfall changes, index maintenance, history reconciliation, archiving or epic closure | Editing the records, moving entries or closing the epic |
+| `add-subagent` | The user requests a persistent role | Designing, creating or porting the role. Copy the Indexed records rule into its prompt |
+
+Routine progress, checkpoint updates and index lookups alone skip `project-memory`.
+Basic checks still apply to small edits. Skill loading never implies delegation.
+Read only relevant sections of `.harness/project.md` for local settings.
+If invocation is unavailable, read the installed `SKILL.md` under
+`.agents/skills/<name>/` (Codex) or `.claude/skills/<name>/` (Claude Code).
+If missing, report the gap and continue independent work.
 
 ## Indexed records
 

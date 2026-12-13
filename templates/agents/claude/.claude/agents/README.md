@@ -1,8 +1,10 @@
 # Project agents for Claude Code
 
-Main handles small edits directly. For assignments, use `delegation` and
-the Roles and Routing sections of `.harness/project.md`. The decider recommends technology for open choices. The
-verifier checks a specific risk. The reviewer independently reviews high-impact
+Main handles small edits directly. Follow the Required skill triggers in
+`AGENTS.md`. Load `delegation` before preparing an implementer assignment.
+Read Roles and Routing in `.harness/project.md`. The decider recommends
+technology for open choices. The verifier checks a specific risk.
+The reviewer independently reviews high-impact
 changes or investigates conflicting evidence. These three roles are read-only.
 
 ## Ownership
@@ -18,8 +20,9 @@ Each implementer's front matter specifies its own model.
 
 ## Add a role
 
-Use `/add-subagent` or create `<name>.md` here. Choose an unused name and
-describe when Main should call the agent. Grant only the tools it needs.
+Load `/add-subagent` before designing, creating or porting a persistent role
+on request. Choose an unused name and describe when Main should call the
+agent. Grant only the tools it needs.
 For example, a read-only role could start with this definition.
 
 ```markdown
@@ -45,7 +48,8 @@ sync when the contract changes.
   missing inputs or conflicts with code. Name those sources in the report.
 - Reuse Main's baseline. If missing, run `./scripts/test.sh` before edits
   when permitted. For uncovered behavior, write a failing test first within
-  scope. Investigate suspect tests separately.
+  scope. Investigate suspect tests separately. Load `debugging` before
+  investigating unexplained or intermittent failures or conflicting evidence.
 - Propose irreversible actions to Main. New dependencies, public signatures
   and external contract changes require explicit authorization in the assignment.
 - Keep project records, `AGENTS.md`, `CLAUDE.md` and `{{DOCS_DIR}}/*` read-only.
