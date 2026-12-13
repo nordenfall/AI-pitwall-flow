@@ -1,59 +1,65 @@
-# HARNESS для Codex и Claude Code
+# HARNESS for Codex and Claude Code
 
-HARNESS устанавливает в проект общие правила работы, роли и файлы состояния.
-Агенты получают краткие инструкции на английском. По умолчанию они общаются
-с пользователем и ведут план, прогресс и решения на русском.
+HARNESS gives Codex and Claude Code shared project instructions, agent roles,
+and files that track work across sessions. Agents follow concise instructions
+in English. By default, they reply in Russian and keep the plan, progress
+notes, and decision log in Russian.
 
-## Быстрый старт
+## Quick start
 
-Потребуются Bash и Python 3.9+ в Linux или macOS. Для проектных хуков Codex
-в целевом каталоге нужен Git.
+You'll need Bash and Python 3.9 or later on Linux or macOS. To use Codex
+project hooks, the target directory must be a Git repository.
 
-1. Открой этот репозиторий в Codex или Claude Code. Целевой проект должен
-   находиться в отдельном каталоге. Подойдёт пустая папка или существующий проект.
-2. В чате Codex выполни первую команду, в Claude Code — вторую.
+1. Open this repository in Codex or Claude Code. Choose a separate target
+   directory. It can be empty or contain an existing project.
+2. Run the first command in Codex chat or the second in Claude Code.
 
    ```text
    $setup-harness --target "/path/to/project" --agent both --profile product
    /setup-harness --target "/path/to/project" --agent both --profile product
    ```
 
-   Для одного клиента замени `both` на `codex` или `claude`. Выбери `light`
-   для одной задачи с чеклистом или `product` для эпиков, прогресса и журнала решений.
+   To install for one client, replace `both` with `codex` or `claude`. Choose
+   `light` for a single task with a checklist or `product` for ongoing work
+   with epics, progress tracking, and a decision log.
 
-3. Проверь цели и критерии приёмки. Установочный скилл ищет PRD или спецификацию,
-   затем нужные разделы README. В `product` он заполняет новый файл целей,
-   в `light` — новый план. Явный источник можно указать через
-   `--product-doc "docs/Product Brief.md"`. Путь задаётся относительно `--target`
-   или целиком. Флаг `--context7` подключает MCP-сервер Context7.
+3. Review the goals and acceptance criteria. The setup skill looks for a PRD
+   or product specification, then falls back to relevant README sections.
+   It records the results in a new goals file for `product` or a new plan for `light`.
 
-## Как распределяется работа
+   - Use `--product-doc "docs/Product Brief.md"` to select a source. Paths
+     can be absolute or relative to `--target`.
+   - Add `--context7` to enable the Context7 MCP server.
 
-В [профиле product](WORKFLOW.md) главный агент сам выполняет небольшие правки.
-Для крупной задачи он может привлечь одного или двух исполнителей. По оставшемуся
-риску выбирает точечную проверку или независимое ревью.
+## How Main delegates work
 
-![Выбор агентов и проверок](workflow.svg)
+In the [product workflow](WORKFLOW.md), the main agent (Main) handles small
+changes directly. For larger tasks, Main can assign one or two implementers.
+After running checks, Main assesses the remaining risk and decides whether
+to accept the change, request a focused check, or ask for an independent review.
 
-## Настройки Codex
+![How Main plans work, selects implementers, and chooses a review based on risk](workflow.svg)
 
-Для основной сессии рекомендуем GPT-6.3 Astra с усилием `high`. Установщик
-сохраняет выбор пользователя. Настройки субагентов можно указать в запросе.
+## Codex settings
+
+We recommend GPT-6.3 Astra with `high` reasoning effort for the main session.
+The installer preserves your selection. You can specify subagent settings
+in the setup request.
 
 ```text
 $setup-harness --target "/path/to/project" --agent codex --profile product
-Для verifier используй GPT-6.2 Sol с усилием medium.
+Use GPT-6.2 Sol with medium reasoning effort for the verifier.
 ```
 
-При установке из терминала сгенерируй файл параметров.
+For terminal setup, generate a values file.
 
 ```bash
 ./init.sh --agent codex --profile product --list-keys > my.values
 ```
 
-Заполни поля проекта и укажи разные области ответственности двух исполнителей.
-Для каждой роли можно отдельно изменить модель и effort. В `product` установщик
-предлагает следующие значения.
+Fill in the project details and give the two implementers distinct responsibilities.
+You can set the model and reasoning effort independently for each role.
+The `product` profile uses these defaults.
 
 ```ini
 CODEX_EXECUTOR_1_MODEL=gpt-6.2-sol
@@ -68,19 +74,23 @@ CODEX_REVIEWER_MODEL=gpt-6.3-astra
 CODEX_REVIEWER_REASONING_EFFORT=high
 ```
 
-В `light` для единственного исполнителя используй префикс `CODEX_AGENT_`.
-Подробности есть в [справочнике полей](placeholders.md#агенты).
+For the single `light` executor, use the `CODEX_AGENT_` prefix.
+See the [role settings reference](placeholders.md#%D0%B0%D0%B3%D0%B5%D0%BD%D1%82%D1%8B) for details.
+
+Once you've filled in `my.values`, run the installer.
 
 ```bash
 ./init.sh --target /path/to/project --agent codex --profile product --values my.values
 ```
 
-## Начало работы
+## Start working
 
-Открой целевой проект в новой сессии. Поставь задачу или попроси продолжить
-пункт `[>]`. В Codex для запуска хуков подтверди доверие проекту и разреши хуки.
+Open the target project in a new session. Give the agent a task or ask it to
+resume the item marked `[>]`. To run hooks in Codex, trust the project and
+approve its hooks.
 
-Установка сохраняет существующие инструкции и планы. Если в проекте уже есть
-`AGENTS.md` или `CLAUDE.md`, перенеси в них нужные правила HARNESS вручную.
+Setup preserves existing instructions and plans. If the project already has
+an `AGENTS.md` or `CLAUDE.md` file, merge the relevant HARNESS instructions
+into it manually.
 
-[Установка и команды](HARNESS.md) · [Настройка проекта](CUSTOMIZE.md)
+[Installation and commands](HARNESS.md) · [Project setup](CUSTOMIZE.md)
