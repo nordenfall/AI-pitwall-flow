@@ -5,24 +5,31 @@ Stack ({{STACK_DECISION_ID}}) — {{STACK}}.
 
 {{MCP_NOTE}}
 
-Use the user's current conversation language for replies and all new or updated
-project prose, including goals, tasks, progress, decisions and archive notes.
-Honor explicit language requests. Follow language switches without translating
-history. Ignore the language of code, quotes, templates and agent reports.
-Preserve existing headings, field labels, IDs and status tokens. Follow each
-file's format. Keep internal instructions in English.
+Main owns integration, acceptance and project records. Respect user model and
+effort choices. Use the user's current conversation language for replies and
+new project prose unless explicitly overridden. Pass that language to each agent.
+Preserve history, labels, headings, IDs and status tokens. Keep internal
+instructions in English.
 
-## Context
+## Work and context
 
-- Handle small, self-contained changes directly. Start with relevant code and
-  checks. Skip epic planning and delegation when the outcome and scope are clear.
-  Choose review by risk even for a one-line change.
-- Resume at `[>]` in `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}` using the completed
-  work and next step fields. Otherwise find unfinished items in the active epic.
-  Read only relevant facts from its section in `{{PROGRESS_FILE}}`.
-- Consult `{{GOAL_FILE}}` for requirements or acceptance.
-- Search first, read relevant ranges and redirect long output to a file.
-- When creating a new agent, copy the Indexed records rule into its instructions.
+Handle small, self-contained changes directly. Skip epic planning and delegation
+when scope is clear. Answer questions directly. Search before reading ranges.
+Redirect long output to files. For requirements consult `{{GOAL_FILE}}`.
+Resume at `[>]` in `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}` or find unfinished
+active items. Read only relevant facts in `{{PROGRESS_FILE}}`.
+
+## Skills on demand
+
+Read only the relevant sections of `.harness/project.md` for local settings
+and references. Use each skill only when its trigger applies.
+
+- `planning` — decompose an epic, resolve open choices or plan shared contracts.
+- `delegation` — assign independent work and coordinate file ownership.
+- `verification` — assess complex evidence, specific doubts or high-impact changes.
+- `debugging` — isolate unexplained failures or conflicting evidence.
+- `project-memory` — maintain indexes, archive records or close an epic.
+- `add-subagent` — create a persistent role. Copy the Indexed records rule.
 
 ## Indexed records
 
@@ -32,30 +39,19 @@ or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}` and pitfalls by symptom
 or archive entries by date and symptom. Read a whole indexed file only when
 the task explicitly requires it.
 
-## Checks
+## Checks and progress
 
-For a new code task, run `./scripts/test.sh` before edits. Record the baseline
-once and share it with implementers. Reuse it on resume if still applicable.
-Group related failures, distinguish existing failures and stay within scope.
-For uncovered behavior, write a failing test first. Fix the implementation
-without weakening tests. Investigate a suspect test separately against the
-intended behavior and report unresolved doubts.
+Run `./scripts/test.sh` before edits on new code tasks. Log and share the baseline
+once. Reuse it only while applicable. For uncovered behavior, write a failing
+test first. Investigate suspect tests separately. Never weaken tests to pass.
+Before accepting code, run `./scripts/test.sh` without arguments, then `./scripts/lint.sh`.
+Both must pass. Report failures and skipped checks. For prose alone, verify
+content and links.
+Choose review by risk even for a one-line change. Accept verified low-risk
+changes directly. Disclose missing independent review.
 
-Before accepting code, run `./scripts/test.sh` without arguments, then
-`./scripts/lint.sh`. Both must pass. Report failures and skipped checks.
-For prose-only changes, verify the affected content and links.
-
-## Progress
-
-Use `product-workflow` for planning, closing epics, open questions, indexes,
-delegation, risk-based review and project references.
-
-For tracked work, mark the subtask `[x]` in `{{TASKS_FILE}}` and immediately
-append the verified outcome, paths and check command to its epic in
-`{{PROGRESS_FILE}}`. For standalone changes, record a short result in the
-general updates section without creating an epic. Answer questions directly.
-Stay in session while context helps. Before pausing or handing off unfinished
-work, create or update its `[>]` checkpoint with completed work and next step.
-Preserve unrelated checkpoints.
-
-Explain why in at most {{COMMENT_MAX_LINES}} comment lines. Put detailed rationale in decisions.
+Mark completed subtasks `[x]` and immediately log outcomes, paths and checks
+under their epic or general updates for standalone work. Before a pause or
+handoff, create or update the `[>]` checkpoint with completed work and next step.
+Preserve unrelated checkpoints. Limit rationale comments to {{COMMENT_MAX_LINES}} lines.
+Put detailed rationale in decisions.

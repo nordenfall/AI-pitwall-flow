@@ -51,6 +51,24 @@ existing instructions and combine hook registrations without duplicating
 commands. Keep `@AGENTS.md` in Claude's entry point. If saved settings are
 local, exclude `.harness.values` and `.harness-values/` from version control.
 
+## Project settings and reusable skills
+
+| File in the project | Owner and purpose |
+| --- | --- |
+| `.harness/project.md` | Shared, editable project context, check commands, record paths and headings, role names, routing and references. Skills read relevant sections on demand. |
+| `.harness/skills.json` | Installer-managed versions and SHA-256 baselines for each client. Keep it alongside the skill copies when sharing an installation. |
+| `.harness.values` and `.harness-values/` | Saved installer inputs for setup, role rendering and adding clients. Keep private inputs local. |
+| `AGENTS.md` and client role files | Immediate rules, skill triggers, permissions and role contracts. |
+
+The installer renders the [settings file](templates/project/.harness/project.md)
+once and preserves local edits. Routine changes to routing or reference tables
+belong there. Keep copies of paths, names and commands in the active instructions,
+saved settings, wrappers and hooks consistent when changing them. Editing this
+file alone does not rename agents or records. Avoid secrets in shared rules.
+
+[Skill updates](HARNESS.md#update-skills) copy reusable instructions verbatim.
+They leave project bindings, custom agents and local settings intact.
+
 ## Verify the target
 
 1. Open the target. Check the goals and acceptance criteria. Add larger items
@@ -82,6 +100,26 @@ list. It is a template, so avoid replacing saved values with blank entries.
 Once both clients are installed, the saved client selection is `both`.
 Keep shared constraints in `AGENTS.md`. Before switching clients, update
 completed work and the next step under `[>]`.
+
+## Switch to modular skills
+
+For projects that have the old `product-workflow` skill, do this once.
+For older single-plan projects, [migrate the plan](#migrate-a-combined-plan) first.
+
+1. From this repository, run normal setup with the original target and saved
+   clients. Preview with `./init.sh --target "/path/to/project" --dry-run`, then
+   repeat without `--dry-run`. This adds the shared settings, registry and
+   missing skills. It preserves old instructions and reports the legacy skill.
+2. Compare each installed `product-workflow/SKILL.md` with the new procedures.
+   Transfer local routing and reference changes into `.harness/project.md`.
+   Merge the new Main triggers from a [reference installation](#update-an-installation)
+   into the project's `AGENTS.md`. Update any custom instructions that still
+   point to the old skill. Keep existing project rules.
+3. Move the old skill directories out of `.agents/skills/` and `.claude/skills/`
+   to a backup location after checking both copies. The installer never deletes
+   them. Start a fresh session and check that Main finds the six new skills.
+4. Run `./init.sh --target "/path/to/project" --update-skills --dry-run`.
+   Review any conflicts before using the updater.
 
 ## Update an installation
 
@@ -122,8 +160,8 @@ the existing records.
    progress and a full account with the same date under the configured
    `PITFALLS_FULL_SECTION` heading in the progress archive.
 4. Run `python3 scripts/check_harness_indexes.py` in the prepared directory
-   and compare the migrated entries with the originals. Transfer the records
-   and new saved settings, including `.harness-values/` if present. Merge
+   and compare the migrated entries with the originals. Transfer the records,
+   `.harness/` and new saved settings, including `.harness-values/` if present. Merge
    instructions, skills, scripts, roles and client settings. Retain a backup
    of the former implementer outside the active agents directory.
 5. Verify the target checks and checkpoint. From the HARNESS repository,

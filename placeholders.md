@@ -10,6 +10,11 @@ defaults. Keep internal instructions in English. Use the conversation language
 for new records and preserve existing labels, headings, paths and quoted data.
 Examples below illustrate field syntax. Adapt them to the project.
 
+The [project settings template](templates/project/.harness/project.md)
+receives the routing and reference tables, record paths, headings and role
+names. Installed skills are identical across projects. The
+[skill version catalog](templates/skills/versions.json) has no installer fields.
+
 ## Project
 
 | Field | What to supply | Example |

@@ -1,6 +1,6 @@
 ---
 name: setup-harness
-description: Install HARNESS for Codex or Claude Code in a separate project. Discover goals, acceptance criteria, checks and agent roles.
+description: Install HARNESS in a separate project or update its shared skills for Codex and Claude Code.
 ---
 
 # Set up HARNESS
@@ -14,6 +14,8 @@ directed otherwise. Ignore the language of commands, examples and source documen
 ```text
 $setup-harness --target "/path/to/my project" --agent codex
 /setup-harness --target "/path/to/my project" --agent both --product-doc "docs/Product Brief.md"
+$setup-harness --target "/path/to/my project" --update-skills
+/setup-harness --target "/path/to/my project" --update-skill verification --dry-run
 ```
 
 Read flags in any order from the Codex message or Claude Code arguments.
@@ -26,6 +28,24 @@ Pass paths as single arguments. Never execute user input as shell code.
 - `--product-doc` is skill-only. Resolve relative paths against the target.
   Absolute paths work too. Use the specified source instead of discovery.
   If unreadable, explain and request a corrected path before installing.
+
+## Update installed skills
+
+For `--update-skills` or `--update-skill NAME`, run this section only. Accept
+one update option and an optional installed client filter. Omit `--agent` to
+use all registered clients. Reject product inputs or changes to settings
+during a skill update. Treat `--dry-run` as preview only for any operation.
+
+1. From the HARNESS repo, run `./init.sh --target <path>` with the selected
+   update option, any requested client filter and `--dry-run`. Use the skill
+   catalog in `templates/skills/versions.json`. Skip discovery and setup.
+2. On a preview request, stop after reporting changes and conflicts. Otherwise
+   apply the requested selection without `--dry-run` if the preview succeeded
+   or only reported local conflicts. Report other errors without writing.
+   For a missing registry, explain the migration in `CUSTOMIZE.md`.
+3. Summarize changed versions, preserved files and conflicts by client.
+   Never overwrite customized copies, delete a legacy skill or rewrite project
+   records during updates. Avoid quoting sensitive diff content.
 
 ## Discover
 
@@ -87,7 +107,10 @@ state formats and headings. Use documented defaults where missing.
 2. Explicit skill invocation authorizes installation. Repeat without `--dry-run`.
    If sandboxed, request scoped target write access. If unavailable, retain the
    JSON and provide its path and the exact terminal command.
-3. Verify selected instructions and state files.
+3. Verify selected instructions, state files, `.harness/project.md`, and
+   `.harness/skills.json` for the installed clients. Check the six skill names
+   against the catalog. Preserve the English settings headings and skill files.
+   For a legacy `product-workflow`, report the migration steps in `CUSTOMIZE.md`.
    Only in newly created project records, localize the template prose, headings,
    field labels and examples to the conversation language. Leave archives absent
    until the first entry.

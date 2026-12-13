@@ -12,7 +12,7 @@
 <text x="65" y="179" font-size="17" fill="#172f49">Before code changes, Main runs the tests once and shares the baseline with any implementers.</text>
 <g transform="translate(0 90)">
 <rect x="42" y="125" width="630" height="105" rx="14" fill="#172f49" stroke="none" stroke-width="2"/>
-<text x="65" y="160" text-anchor="start" font-weight="700" font-size="24" fill="#ffffff">1. Epic scope and dependencies  /  Main</text>
+<text x="65" y="160" text-anchor="start" font-weight="700" font-size="24" fill="#ffffff">1. Epic scope  /  planning skill</text>
 <text x="65" y="191" text-anchor="start" font-weight="400" font-size="18" fill="#ffffff">Astra 6.3 High defines the expected behavior.</text>
 <text x="65" y="215" text-anchor="start" font-weight="400" font-size="18" fill="#ffffff">If all decisions are in place, skip to step 2.</text>
 <rect x="717" y="125" width="321" height="105" rx="14" fill="#e9e4fc" stroke="none" stroke-width="2"/>
@@ -23,7 +23,7 @@
 <path d="M717 199H674" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
 <path d="M540 230V260" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
 <rect x="42" y="262" width="996" height="108" rx="14" fill="#172f49"/>
-<text x="65" y="296" font-weight="700" font-size="24" fill="#ffffff">2. Technical plan  /  Main</text>
+<text x="65" y="296" font-weight="700" font-size="24" fill="#ffffff">2. Technical plan  /  planning skill</text>
 <text x="65" y="327" font-size="18" fill="#ffffff">Once decisions are in place, Main defines contracts, edit boundaries, task order, and checks.</text>
 <text x="65" y="353" font-size="18" fill="#ffffff">An open question blocks only the tasks that depend on it.</text>
 <g transform="translate(0 140)">
@@ -37,12 +37,12 @@
 <text x="200" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Main edits and checks</text>
 <text x="200" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">without creating an epic.</text>
 <rect x="382" y="277" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
-<text x="540" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">ONE COMPONENT</text>
+<text x="540" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">DELEGATION  /  ONE SCOPE</text>
 <text x="540" y="337" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">1 × Sol 6.2 High</text>
 <text x="540" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">One agent owns the change</text>
 <text x="540" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">and verifies the outcome.</text>
 <rect x="722" y="277" width="316" height="134" rx="14" fill="#ffffff" stroke="#dce5ed" stroke-width="2"/>
-<text x="880" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">INDEPENDENT TASKS</text>
+<text x="880" y="305" text-anchor="middle" font-weight="700" font-size="15" fill="#006d62">DELEGATION  /  TWO SCOPES</text>
 <text x="880" y="337" text-anchor="middle" font-weight="700" font-size="21" fill="#172f49">2 × Sol 6.2 High</text>
 <text x="880" y="368" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Main sets the contract.</text>
 <text x="880" y="392" text-anchor="middle" font-weight="400" font-size="17" fill="#435970">Agents edit separate files.</text>
@@ -51,7 +51,7 @@
 <rect x="42" y="455" width="996" height="100" rx="14" fill="#dbf1ed" stroke="none" stroke-width="2"/>
 <text x="540" y="487" text-anchor="middle" font-weight="700" font-size="23" fill="#006d62">Main checks the integrated code</text>
 <text x="540" y="515" text-anchor="middle" font-weight="400" font-size="17" fill="#172f49">Run the full test suite, then lint. Check types and integration where relevant. Recheck fixes.</text>
-<text x="540" y="540" text-anchor="middle" font-weight="400" font-size="17" fill="#172f49">For NOT RUN, find an alternative or record the gap. Assess the remaining risk.</text>
+<text x="540" y="540" text-anchor="middle" font-weight="400" font-size="17" fill="#172f49">Record skipped checks. Use the verification skill for complex evidence or material risk.</text>
 <path d="M200 575H880" stroke="#4e657b" stroke-width="2" fill="none" marker-end="none"/>
 <path d="M200 575V599" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
 <path d="M540 555V599" stroke="#4e657b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
@@ -76,9 +76,9 @@
 <rect x="42" y="778" width="996" height="110" rx="14" fill="#172f49" stroke="none" stroke-width="2"/>
 <text x="540" y="816" text-anchor="middle" font-weight="700" font-size="24" fill="#ffffff">Main checks the evidence against the acceptance criteria</text>
 <text x="540" y="846" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Return defects to the owner. Keep blocked tasks open.</text>
-<text x="540" y="872" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Log the verified outcome. Update the plan for tracked work.</text>
+<text x="540" y="872" text-anchor="middle" font-weight="400" font-size="18" fill="#ffffff">Log the outcome. Use project-memory for indexes and closing epics.</text>
 <rect x="42" y="926" width="996" height="172" rx="14" fill="#e9e4fc" stroke="none" stroke-width="2"/>
-<text x="66" y="960" text-anchor="start" font-weight="700" font-size="16" fill="#6244a2">AT ANY STEP  /  CONFLICTING EVIDENCE OR COMPETING CAUSES</text>
+<text x="66" y="960" text-anchor="start" font-weight="700" font-size="16" fill="#6244a2">DEBUGGING  /  CONFLICTING EVIDENCE OR COMPETING CAUSES</text>
 <text x="66" y="1000" text-anchor="start" font-weight="700" font-size="25" fill="#172f49">Reviewer  /  Astra 6.3 XHigh for one investigation</text>
 <text x="66" y="1035" text-anchor="start" font-weight="400" font-size="18" fill="#435970">Give the reviewer competing explanations and verified facts. Ask for a test that distinguishes them.</text>
 <text x="66" y="1063" text-anchor="start" font-weight="400" font-size="18" fill="#435970">Main runs the test, checks the conclusion, and returns to the interrupted step.</text>

@@ -1,5 +1,7 @@
 import concurrent.futures
+import hashlib
 import json
+import shutil
 from pathlib import Path
 import re
 import subprocess
@@ -10,6 +12,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 INIT = ROOT / 'init.sh'
+SKILLS = {'planning', 'delegation', 'verification', 'debugging', 'project-memory', 'add-subagent'}
+CLIENT_DIRS = {'claude': '.claude', 'codex': '.agents'}
 DECISION = '\n## D-001  Решение\nТекст решения.\n'
 VALUES = {
     'ACTIVE_SECTION': '## Сейчас',
@@ -109,22 +113,24 @@ class InstallTest(unittest.TestCase):
                     self.assertEqual(json.loads((target / '.mcp.json').read_text())['mcpServers'], {})
                 if agent != 'claude':
                     self.assertNotIn('mcp_servers', tomllib.loads((target / '.codex/config.toml').read_text()))
-                skill_source = ROOT / 'templates/skills/add-subagent/SKILL.md'
-                for client, skill_dir in (('claude', '.claude'), ('codex', '.agents')):
-                    skill = target / skill_dir / 'skills/add-subagent/SKILL.md'
-                    if agent in (client, 'both'):
-                        self.assertEqual(skill.read_bytes(), skill_source.read_bytes())
-                    else:
-                        self.assertFalse(skill.exists())
-                    workflow = target / skill_dir / 'skills/product-workflow/SKILL.md'
-                    self.assertEqual(workflow.is_file(), agent in (client, 'both'))
-                    if workflow.exists():
-                        body = workflow.read_text(encoding='utf-8')
-                        self.assertIn('TASKS.md', body)
-                        self.assertIn('`verifier`', body)
-                        self.assertIn('`reviewer`', body)
-                        self.assertIn('Описание для AGENT_ROUTING_TABLE', body)
-                        self.assertNotIn('{{', body)
+                registry = json.loads((target / '.harness/skills.json').read_text())['clients']
+                settings = (target / '.harness/project.md').read_text()
+                self.assertIn('TASKS.md', settings)
+                self.assertIn('Описание для AGENT_ROUTING_TABLE', settings)
+                self.assertNotIn('{{', settings)
+                for client, folder in CLIENT_DIRS.items():
+                    installed = target / folder / 'skills'
+                    if agent not in (client, 'both'):
+                        self.assertNotIn(client, registry)
+                        self.assertFalse(installed.exists())
+                        continue
+                    self.assertEqual({p.name for p in installed.iterdir()}, SKILLS)
+                    self.assertEqual(set(registry[client]), SKILLS)
+                    for name in SKILLS:
+                        body = (installed / name / 'SKILL.md').read_bytes()
+                        self.assertEqual(body, (ROOT / 'templates/skills' / name / 'SKILL.md').read_bytes())
+                        self.assertEqual(hashlib.sha256(body).hexdigest(), registry[client][name]['sha256'])
+                        self.assertIn(f'`{name}`', (target / 'AGENTS.md').read_text())
                 if agent != 'codex':
                     self.assertTrue((target / 'CLAUDE.md').read_text().startswith('@AGENTS.md\n'))
                     hook = json.loads((target / '.claude/settings.json').read_text())['hooks']
@@ -293,8 +299,8 @@ class InstallTest(unittest.TestCase):
                             self.assertIn('current conversation language supplied by Main',
                                           path.read_text(), str(path))
                 self.assertIn('REPORT_LANG=\n', (target / '.harness.values').read_text())
-                workflow = (target / '.agents/skills/product-workflow/SKILL.md').read_text()
-                self.assertIn('Pass that language to each agent', workflow)
+                self.assertIn('Pass that language to each agent', (target / 'AGENTS.md').read_text())
+                self.assertIn('## Índice', (target / '.harness/project.md').read_text())
                 self.assertIn('## Índice', (target / 'DECISIONS.md').read_text())
                 self.assertIn('## En curso', (target / 'TASKS.md').read_text())
                 progress = target / 'PROGRESS.md'
@@ -312,10 +318,11 @@ class InstallTest(unittest.TestCase):
                              CODEX_VERIFIER_REASONING_EFFORT='medium',
                              CODEX_REVIEWER_MODEL='custom-model')
         self.install(target, 'both', values)
-        workflow = (target / '.agents/skills/product-workflow/SKILL.md').read_text()
-        self.assertEqual(workflow, (target / '.claude/skills/product-workflow/SKILL.md').read_text())
-        for term in ('executor-1', 'executor-2', 'verifier', 'reviewer', 'xhigh', 'NOT RUN'):
-            self.assertIn(term, workflow)
+        settings = (target / '.harness/project.md').read_text()
+        for term in ('executor-1', 'executor-2', 'verifier', 'reviewer', 'architect'):
+            self.assertIn(term, settings)
+        self.assertIn('xhigh', (target / '.agents/skills/debugging/SKILL.md').read_text())
+        self.assertIn('NOT RUN', (target / '.agents/skills/verification/SKILL.md').read_text())
         roles = {p.stem: tomllib.loads(p.read_text()) for p in (target / '.codex/agents').glob('*.toml')}
         self.assertEqual(roles['verifier']['model_reasoning_effort'], 'medium')
         self.assertEqual(roles['reviewer']['model'], 'custom-model')
@@ -459,6 +466,7 @@ class InstallTest(unittest.TestCase):
             {'PROJECT_NAME': '{{UNRESOLVED}}'},
             {'TASKS_FILE': '../outside.md'},
             {'TASKS_FILE': 'AGENTS.md'},
+            {'TASKS_FILE': '.harness/skills.json'},
             {'TASKS_FILE': 'docs', 'DECISIONS_FILE': 'docs/decisions.md'},
             {'TASKS_ARCHIVE_FILE': '../outside.md'},
             {'TASKS_ARCHIVE_FILE': 'TASKS.md'},
@@ -675,6 +683,175 @@ class InstallTest(unittest.TestCase):
         self.assertIn('use Read with offset and limit', output['permissionDecisionReason'])
         read['tool_input']['limit'] = 10
         self.assertEqual(invoke(sys.executable, guard, input=json.dumps(read)).stdout, '')
+
+
+class SkillUpdateTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='skill-update-')
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.source = self.base / 'distribution'
+        self.target = self.base / 'target project'
+        shutil.copytree(ROOT / 'templates', self.source / 'templates')
+        for name in ('init.sh', 'install.py', 'installer_io.py', 'skill_updates.py'):
+            shutil.copy2(ROOT / name, self.source / name)
+        self.command = (self.source / 'init.sh', '--target', self.target)
+        self.catalog = self.source / 'templates/skills/versions.json'
+        # Simulate two releases independently of the real checkout's versions.
+        self.catalog.write_text(json.dumps({name: '1.0.0' for name in SKILLS}))
+        self.registry = self.target / '.harness/skills.json'
+
+    def install(self, client='both'):
+        values = make_values(self.base, client, EXECUTOR_1_NAME='orders',
+                             TASKS_FILE='my plan.md', INDEX_SECTION='## Registro',
+                             REFERENCE_DOCS_TABLE='See private-spec.md for contracts')
+        invoke(*self.command, '--agent', client, '--values', values)
+
+    def path(self, name, client='codex'):
+        return self.target / CLIENT_DIRS[client] / 'skills' / name / 'SKILL.md'
+
+    def publish(self, name):
+        source = self.catalog.parent / name / 'SKILL.md'
+        content = source.read_bytes() + b'\nUpdated instructions.\n'
+        source.write_bytes(content)
+        versions = json.loads(self.catalog.read_bytes())
+        versions[name] = '1.1.0'
+        self.catalog.write_text(json.dumps(versions))
+        return content
+
+    def snapshot(self):
+        return {p: p.read_bytes() for p in self.target.rglob('*') if p.is_file()}
+
+    def test_preview_selective_bulk_and_noop(self):
+        self.install()
+        settings = self.target / '.harness/project.md'
+        for text in ('orders', 'my plan.md', '## Registro', 'private-spec.md'):
+            self.assertIn(text, settings.read_text())
+            for name in SKILLS:
+                self.assertNotIn(text, self.path(name).read_text())
+        settings.write_text(settings.read_text() + '\nLocal routing rule.\n')
+        (self.target / 'my plan.md').write_text('Work in progress\n')
+        planning = self.publish('planning')
+        verification = self.publish('verification')
+        before = self.snapshot()
+        dry = invoke(*self.command, '--update-skills', '--dry-run')
+        self.assertIn('1.0.0 -> 1.1.0', dry.stdout)
+        self.assertEqual(before, self.snapshot())
+        invoke(*self.command, '--update-skill', 'verification')
+        for client in CLIENT_DIRS:
+            before[self.path('verification', client)] = verification
+        before[self.registry] = self.registry.read_bytes()
+        self.assertEqual(before, self.snapshot())
+        invoke(*self.command, '--update-skills')
+        for client in CLIENT_DIRS:
+            before[self.path('planning', client)] = planning
+        before[self.registry] = self.registry.read_bytes()
+        self.assertEqual(before, self.snapshot())
+        entries = json.loads(before[self.registry])['clients']
+        for roles in entries.values():
+            self.assertEqual(roles['planning']['version'], '1.1.0')
+            self.assertEqual(roles['planning']['sha256'], hashlib.sha256(planning).hexdigest())
+        timestamps = {p: p.stat().st_mtime_ns for p in before}
+        invoke(*self.command, '--update-skills')
+        self.assertEqual(timestamps, {p: p.stat().st_mtime_ns for p in before})
+
+    def test_local_change_survives_install_preview_and_update(self):
+        self.install()
+        local = self.path('debugging')
+        local.write_text(local.read_text() + '\nMy own procedure.\n')
+        original = self.registry.read_bytes()
+        incoming = self.publish('debugging')
+        invoke(*self.command)
+        self.assertEqual(original, self.registry.read_bytes())
+        before = self.snapshot()
+        for extra in [('--dry-run',), ()]:
+            result = invoke(*self.command, '--update-skills', *extra, check=False)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('-My own procedure.', result.stdout)
+            self.assertIn('+Updated instructions.', result.stdout)
+            self.assertEqual(before[local], local.read_bytes())
+            if extra:
+                self.assertEqual(before, self.snapshot())
+        self.assertEqual(self.path('debugging', 'claude').read_bytes(), incoming)
+        entries = json.loads(self.registry.read_bytes())['clients']
+        self.assertEqual(entries['codex']['debugging']['version'], '1.0.0')
+        self.assertEqual(entries['claude']['debugging']['version'], '1.1.0')
+        local.write_bytes(incoming)
+        invoke(*self.command, '--update-skill', 'debugging')
+        self.assertEqual(json.loads(self.registry.read_bytes())['clients']['codex'], entries['claude'])
+
+    def test_client_filter_and_recovery_without_private_values(self):
+        self.install()
+        (self.target / '.harness.values').unlink()
+        content = self.publish('delegation')
+        self.path('delegation').chmod(0o600)
+        invoke(*self.command, '--agent', 'codex', '--update-skills')
+        self.assertEqual(self.path('delegation').read_bytes(), content)
+        self.assertEqual(self.path('delegation').stat().st_mode & 0o777, 0o600)
+        self.assertNotEqual(self.path('delegation', 'claude').read_bytes(), content)
+        self.path('delegation').unlink()
+        invoke(*self.command, '--update-skill', 'delegation')
+        self.assertFalse((self.target / '.harness.values').exists())
+        for client in CLIENT_DIRS:
+            self.assertEqual(self.path('delegation', client).read_bytes(), content)
+
+    def test_old_workflow_and_unmanaged_skill_are_preserved(self):
+        self.install('codex')
+        self.registry.unlink()
+        (self.target / '.harness/project.md').unlink()
+        old = self.path('product-workflow')
+        old.parent.mkdir()
+        old.write_text('Old customized workflow')
+        custom = self.path('planning')
+        custom.write_text('Personal skill')
+        before = self.snapshot()
+        self.assertNotEqual(invoke(*self.command, '--update-skills', check=False).returncode, 0)
+        self.assertEqual(before, self.snapshot())
+        result = invoke(*self.command)
+        self.assertIn('Legacy skill preserved', result.stdout)
+        self.assertNotIn('planning', json.loads(self.registry.read_text())['clients']['codex'])
+        self.assertEqual(invoke(*self.command, '--update-skills', check=False).returncode, 1)
+        self.assertEqual(old.read_text(), 'Old customized workflow')
+        self.assertEqual(custom.read_text(), 'Personal skill')
+
+    def test_skill_templates_must_be_project_independent(self):
+        self.install()
+        self.publish('planning')
+        source = self.catalog.parent / 'verification/SKILL.md'
+        source.write_text(source.read_text() + '\n{{PROJECT_NAME}}\n')
+        before = self.snapshot()
+        result = invoke(*self.command, '--update-skills', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('verification', result.stderr)
+        self.assertEqual(before, self.snapshot())
+
+    def test_invalid_selection_and_corrupt_registry_do_not_write(self):
+        self.assertNotEqual(invoke(*self.command, '--update-skills', check=False).returncode, 0)
+        self.assertFalse(self.target.exists())
+        self.install('codex')
+        self.publish('planning')
+        before = self.snapshot()
+        for args in [('--update-skill', '../planning'), ('--update-skills', '--agent', 'both'),
+                     ('--update-skills', '--values', 'other'), ('--update-skills', '--list-keys'),
+                     ('--update-skill', 'planning', '--update-skills')]:
+            self.assertNotEqual(invoke(*self.command, *args, check=False).returncode, 0)
+            self.assertEqual(before, self.snapshot())
+        self.registry.write_text('{"format": 1, "clients": {"codex": {"planning": {}}}}')
+        before = self.snapshot()
+        self.assertNotEqual(invoke(*self.command, '--update-skills', check=False).returncode, 0)
+        self.assertEqual(before, self.snapshot())
+
+    def test_symlink_preflight_covers_all_clients(self):
+        self.install()
+        self.publish('planning')
+        victim = self.path('verification')
+        victim.unlink()
+        victim.symlink_to(self.target / 'AGENTS.md')
+        before = self.snapshot()
+        result = invoke(*self.command, '--update-skills', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('symlink', result.stderr)
+        self.assertEqual(before, self.snapshot())
 
 
 if __name__ == '__main__':

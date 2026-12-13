@@ -1,23 +1,22 @@
 """Install the selected HARNESS templates into a project."""
 import argparse
-from contextlib import contextmanager
-import fcntl
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import stat
 import subprocess
 import sys
-import tempfile
+
+from installer_io import atomic_write, checked_path, install_lock
+from skill_updates import CLIENT_DIRS, PROJECT_SETTINGS, SkillPlan, load_versions
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATES = ROOT / 'templates'
 PLACEHOLDER = re.compile(r'\{\{([A-Z0-9_]+)\}\}')
 VALUE_LINE = re.compile(r'([A-Z][A-Z0-9_]*)=(.*)')
 AGENT_NAME = re.compile(r'[a-zA-Z0-9_-]+')
-CLIENTS = ('claude', 'codex')
+CLIENTS = tuple(CLIENT_DIRS)
 
 CODEX_MODELS = {
     'DECIDER': 'gpt-6.3-astra',
@@ -45,11 +44,11 @@ OPTIONAL = {
 }
 ROLE_NAME_KEYS = {'DECIDER': 'DECIDER_AGENT'}
 RESERVED_PROJECT_PATHS = {
-    '.harness.values', '.harness-values', '.codex', '.claude', '.agents',
+    '.harness', '.harness.values', '.harness-values', '.codex', '.claude', '.agents',
     'AGENTS.md', 'CLAUDE.md', '.mcp.json',
 }
 PROJECT_FILES = (
-    'AGENTS.md', 'scripts/test.sh', 'scripts/lint.sh',
+    'AGENTS.md', PROJECT_SETTINGS, 'scripts/test.sh', 'scripts/lint.sh',
     'scripts/harness_bash_guard.py', 'scripts/check_harness_indexes.py',
 )
 CLIENT_FILES = {
@@ -72,10 +71,6 @@ def project_templates(agents):
         path = '{{' + key + '}}'
         yield path, TEMPLATES / 'project' / path
     for client in agents:
-        directory = '.claude' if client == 'claude' else '.agents'
-        for skill in ('add-subagent', 'product-workflow'):
-            path = f'skills/{skill}/SKILL.md'
-            yield f'{directory}/{path}', TEMPLATES / path
         for path in CLIENT_FILES[client]:
             yield path, TEMPLATES / 'agents' / client / path
 
@@ -199,59 +194,7 @@ def render_role(prefix, body, values, agent):
     return f'.codex/agents/{name}.toml', header + f'developer_instructions = """\n{instructions}"""\n'
 
 
-def checked_path(target, relative):
-    parts = relative.split('/')
-    if any(part in ('', '.', '..', '.git') for part in parts) or any(
-        ord(char) < 32 for char in relative
-    ):
-        raise ValueError(f'invalid destination: {relative!r}')
-    path = target
-    for index, part in enumerate(parts):
-        path /= part
-        if path.is_symlink():
-            raise ValueError(f'symlink in destination path: {path}')
-        if path.exists():
-            expected = path.is_file() if index == len(parts) - 1 else path.is_dir()
-            if not expected:
-                raise ValueError(f'incompatible destination path: {path}')
-    return path
-
-
-def atomic_write(path, data, mode, *, replace=False):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
-        temporary = Path(tmp.name)
-        try:
-            with tmp:
-                tmp.write(data)
-                os.fchmod(tmp.fileno(), mode)
-            if replace:
-                temporary.replace(path)
-            else:
-                try:
-                    os.link(temporary, path)
-                except FileExistsError:
-                    return False
-            return True
-        finally:
-            temporary.unlink(missing_ok=True)
-
-
-@contextmanager
-def install_lock(target, dry_run):
-    if dry_run:
-        yield
-        return
-    target.mkdir(parents=True, exist_ok=True)
-    fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        yield
-    finally:
-        os.close(fd)
-
-
-def install(args, target):
+def install(args, target, versions):
     saved_path = checked_path(target, '.harness.values') if target is not None else None
     saved = read_values(saved_path) if saved_path is not None and saved_path.exists() else {}
     # Old single-plan projects need a manual migration before installing new rules.
@@ -362,6 +305,7 @@ def install(args, target):
         if destinations.intersection(path.parents):
             raise ValueError(f'{path.relative_to(target)}: parent directory conflicts with a template file')
 
+    skills = SkillPlan(target, TEMPLATES / 'skills', versions, client=selected)
     entries = saved.copy()
     entries.pop('HARNESS_PROFILE', None)
     entries['HARNESS_AGENT'] = 'both' if saved_clients and saved_clients != selected else selected
@@ -396,11 +340,16 @@ def install(args, target):
         else:
             action = 'created' if atomic_write(path, content, mode) else 'kept existing'
         print(f'{prefix}{action}: {path.relative_to(target)}')
+    skills.apply(args.dry_run)
 
 
 def main():
     parser = argparse.ArgumentParser(prog='./init.sh',
                                      description='Install HARNESS in a separate project')
+    try:
+        versions = load_versions(TEMPLATES / 'skills')
+    except (OSError, ValueError) as error:
+        parser.exit(1, f'{error}\n')
     parser.add_argument('--target', type=Path, help='target directory')
     parser.add_argument('--agent', choices=(*CLIENTS, 'both'),
                         help='client selection (defaults to claude for new projects)')
@@ -408,19 +357,32 @@ def main():
     values_options.add_argument('--values', type=Path, help='file of KEY=value entries')
     values_options.add_argument('--values-json', type=Path, help='JSON file containing an object with string values')
     parser.add_argument('--dry-run', action='store_true', help='validate and preview without writing files')
-    parser.add_argument('--list-keys', action='store_true', help='print a values file template')
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument('--list-keys', action='store_true', help='print a values file template')
+    operation.add_argument('--update-skills', action='store_true', help='update all installed skills')
+    operation.add_argument('--update-skill', choices=sorted(versions), help='update a single skill')
     args = parser.parse_args()
     if args.target is None and not args.list_keys:
         parser.error('provide --target')
     target = args.target.resolve() if args.target else None
     if target is not None and (target == ROOT or ROOT in target.parents or target in ROOT.parents):
         parser.error('the target and HARNESS must be separate directories and neither may contain the other')
+    updating = args.update_skills or args.update_skill is not None
+    if updating and (args.values or args.values_json):
+        parser.error('skill updates use installed settings. Omit --values and --values-json.')
+    if updating and not target.is_dir():
+        parser.error('skill updates require an existing target')
     try:
         if target is None:
-            install(args, None)
+            install(args, None, versions)
         else:
             with install_lock(target, args.dry_run or args.list_keys):
-                install(args, target)
+                if updating:
+                    plan = SkillPlan(target, TEMPLATES / 'skills', versions, update=True,
+                                     client=args.agent, skill=args.update_skill)
+                    plan.apply(args.dry_run)
+                else:
+                    install(args, target, versions)
     except (OSError, ValueError, SyntaxError, EOFError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'{error}\n')
 

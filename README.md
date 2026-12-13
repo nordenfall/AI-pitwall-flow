@@ -53,6 +53,28 @@ independent review for changes such as permission checks or data migrations.
 
 ![How Main plans work, selects implementers, and chooses a review based on risk](workflow.svg)
 
+## Skills on demand
+
+A small fix can stay with Main. [Six reusable skills](WORKFLOW.md#skills-on-demand)
+cover planning, delegation, verification, debugging, project memory and adding
+agents. Main loads the procedure relevant to the task. Loading a skill does
+not start a subagent.
+
+Both clients read project paths, checks, role assignments and references from
+`.harness/project.md`. Each client gets the same skill files. After updating
+this HARNESS checkout, preview and apply updates from its root.
+
+```bash
+./init.sh --target "/path/to/project" --update-skills --dry-run
+./init.sh --target "/path/to/project" --update-skills
+```
+
+To update just one procedure, use `--update-skill verification` in place of
+`--update-skills`. Updates preserve local edits and show a diff on conflict.
+See [update behavior](HARNESS.md#update-skills) for client selection and exit
+codes. Projects using the former `product-workflow` skill need a
+[one-time migration](CUSTOMIZE.md#switch-to-modular-skills).
+
 ## Codex settings
 
 We recommend GPT-6.3 Astra with `high` reasoning effort for the main session.

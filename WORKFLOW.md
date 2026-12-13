@@ -6,6 +6,32 @@ are independent. Who should implement the change? How much review does it need?
 
 ![How Main chooses implementers and review based on scope and risk](workflow.svg)
 
+## Skills on demand
+
+[Main's instructions](templates/project/AGENTS.md) keep the essential rules
+for language, context, mandatory checks, risk and progress available throughout
+a session. Match the task to a procedure only when needed. These skills can
+be used independently. They are not a sequence of mandatory steps.
+
+| Skill | When to use it | Result |
+| --- | --- | --- |
+| [planning](templates/skills/planning/SKILL.md) | Starting an epic or resolving dependencies | Ready tasks, contract decisions and explicit blockers |
+| [delegation](templates/skills/delegation/SKILL.md) | Assigning work to one or more agents | Scoped assignments, ownership and evidence for integration |
+| [verification](templates/skills/verification/SKILL.md) | Assessing nontrivial criteria or a material risk | One review route and an acceptance decision |
+| [debugging](templates/skills/debugging/SKILL.md) | Investigating an unexplained failure | Reproduction, competing explanations and a distinguishing test |
+| [project-memory](templates/skills/project-memory/SKILL.md) | Revising decisions, keeping indexes consistent or closing an epic | Linked records and archives |
+| [add-subagent](templates/skills/add-subagent/SKILL.md) | Creating a persistent role on request | A client-specific role definition |
+
+For example, Main can fix and test a simple validation bug directly. An
+intermittent failure can call for `debugging` in the same session. If the fix
+changes permissions, `verification` guides the independent review. A routine
+progress entry needs no archive procedure.
+
+Use the relevant sections of the target's
+[project settings](templates/project/.harness/project.md) for paths, checks,
+role assignments and references. Only Main owns project records. Subagents
+stay within the permissions of their role even when using a skill.
+
 ## Start with the request
 
 | Situation | First step |
@@ -74,8 +100,8 @@ Skip sequential reviews by default. Recheck affected scenarios after fixes.
 Change the route only if a material risk emerges. If delegation is unavailable,
 run the available checks and disclose any missing independent review.
 
-At any stage, conflicting evidence or multiple plausible causes can justify
-a separate expert assignment to the reviewer. Give the reviewer verified facts
+If evidence conflicts with the contract or multiple causes remain plausible,
+Main requests a separate expert review when available. Give the reviewer verified facts
 and tested hypotheses. Main runs the distinguishing test and resumes the
 original step. A retry count alone never triggers escalation.
 
@@ -106,6 +132,3 @@ The client controls tool access and whether delegation is available.
   closed epic in progress and move earlier closed sections to the archive.
   Create each archive on its first entry.
 - After editing decisions or pitfalls, run `python3 scripts/check_harness_indexes.py`.
-
-See the [Main instructions](templates/project/AGENTS.md) and
-[workflow skill](templates/skills/product-workflow/SKILL.md) for the exact rules.

@@ -1,7 +1,7 @@
 # Project agents for Claude Code
 
-Main chooses whether to delegate using `product-workflow`. Small, clear edits
-can stay with Main. The decider recommends technology for open choices. The
+Main handles small edits directly. For assignments, use `delegation` and
+the Roles and Routing sections of `.harness/project.md`. The decider recommends technology for open choices. The
 verifier checks a specific risk. The reviewer independently reviews high-impact
 changes or investigates conflicting evidence. These three roles are read-only.
 

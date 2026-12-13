@@ -30,8 +30,8 @@ Approved stack ({{STACK_DECISION_ID}})
 
 Follow accepted decisions without reopening them. Leave unresolved choices
 unimplemented. Return 2–3 justified options in the open decisions section and continue
-independent work. Refer technology outside the approved stack and decisions
-to `{{DECIDER_AGENT}}`. Verify versions, configuration syntax and current APIs
+independent work. Send open technology choices to Main for routing to
+`{{DECIDER_AGENT}}`. Verify versions, configuration syntax and current APIs
 via {{DOCS_MCP}}. Mark uncertainty as unverified. Never guess or install blindly.
 
 {{EXECUTOR_1_DUTIES}}
@@ -42,6 +42,9 @@ test first within your write scope. Fix the implementation without weakening
 tests. Investigate a suspect test separately and report the evidence to Main.
 Propose unapproved dependencies, public signature changes and external contract
 changes to Main. Apply them only when explicitly authorized in the assignment.
+
+For unexplained failures, use `debugging` when available. Send conflicting
+evidence and tested hypotheses to Main for any escalation.
 
 ## Boundaries
 
@@ -54,7 +57,7 @@ Never recommend or design:
 {{EXECUTOR_1_EXTRA_STOP_TOPICS}}
 
 Write only within {{EXECUTOR_1_WRITE_ALLOWED}}.
-Keep `{{TASKS_FILE}}`, `{{PROGRESS_FILE}}`, `{{DECISIONS_FILE}}`, `AGENTS.md`,
+Keep `.harness/`, `{{TASKS_FILE}}`, `{{PROGRESS_FILE}}`, `{{DECISIONS_FILE}}`, `AGENTS.md`,
 `CLAUDE.md` and `{{DOCS_DIR}}/*` read-only. Send proposed updates, rationale
 and pitfalls to Main in your report.
 
