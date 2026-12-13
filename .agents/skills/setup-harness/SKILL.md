@@ -13,17 +13,16 @@ directed otherwise. Ignore the language of commands, examples and source documen
 
 ```text
 $setup-harness --target "/path/to/my project" --agent codex
-/setup-harness --target "/path/to/my project" --agent both --context7 --product-doc "docs/Product Brief.md"
+/setup-harness --target "/path/to/my project" --agent both --product-doc "docs/Product Brief.md"
 ```
 
 Read flags in any order from the Codex message or Claude Code arguments.
 Allow omissions, task details and preview-only requests. Honor explicit choices
-without asking again. Stop for missing flag values, conflicts or invalid values.
+without asking again. Stop for unknown flags, conflicts or missing or invalid values.
 Pass paths as single arguments. Never execute user input as shell code.
 
 - `--target` or path in prose must identify a separate project. Ask if missing.
 - `--agent` selects codex, claude or both for installation.
-- `--context7` takes no value. Forward to all installer invocations when requested.
 - `--product-doc` is skill-only. Resolve relative paths against the target.
   Absolute paths work too. Use the specified source instead of discovery.
   If unreadable, explain and request a corrected path before installing.
@@ -61,6 +60,9 @@ state formats and headings. Use documented defaults where missing.
   For new state files, choose missing `*_SECTION` headings in the conversation
   language. Keep existing headings. Leave `REPORT_LANG` blank unless the user
   explicitly sets a report language. Never pin the setup language for later work.
+- Describe existing MCP servers only. Leave server configuration and tool
+  permissions unchanged. If no documentation server is available, use official
+  documentation as the source for `DOCS_MCP`.
 - Use actual test wrappers. If a check is missing, confirm the gap and supply
   a command that explains it and exits nonzero.
 - Define a decider and two implementers with distinct scopes.
@@ -71,8 +73,7 @@ state formats and headings. Use documented defaults where missing.
   Keep nonempty defaults on fresh installs unless overridden. Explicit blanks
   defer to Codex. The user selects the main model in session.
 - Write a temporary JSON object with listed keys and string values, including
-  multiline text. Omit reused saved settings. On fresh `--context7` installs
-  omit `MCP_NOTE` and `DOCS_MCP` unless specified.
+  multiline text. Omit reused saved settings.
 
 ## Install and verify
 
@@ -83,7 +84,7 @@ state formats and headings. Use documented defaults where missing.
 2. Explicit skill invocation authorizes installation. Repeat without `--dry-run`.
    If sandboxed, request scoped target write access. If unavailable, retain the
    JSON and provide its path and the exact terminal command.
-3. Verify selected instructions, state files and any requested Context7 entries.
+3. Verify selected instructions and state files.
    Only in newly created project records, localize the template prose, headings,
    field labels and examples to the conversation language. Leave archives absent
    until the first entry.

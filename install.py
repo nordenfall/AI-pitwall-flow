@@ -18,11 +18,6 @@ PLACEHOLDER = re.compile(r'\{\{([A-Z0-9_]+)\}\}')
 VALUE_LINE = re.compile(r'([A-Z][A-Z0-9_]*)=(.*)')
 AGENT_NAME = re.compile(r'[a-zA-Z0-9_-]+')
 CLIENTS = ('claude', 'codex')
-CONTEXT7_URL = 'https://mcp.context7.com/mcp'
-CONTEXT7_DEFAULTS = {
-    'MCP_NOTE': 'Use Context7 for current library docs when available.',
-    'DOCS_MCP': 'Context7',
-}
 
 CODEX_MODELS = {
     'DECIDER': 'gpt-6.3-astra',
@@ -172,7 +167,7 @@ def quote(value):
     return json.dumps(value, ensure_ascii=False).replace(chr(127), r'\u007f')
 
 
-def render_role(prefix, body, values, agent, *, context7=False):
+def render_role(prefix, body, values, agent):
     name_key = ROLE_NAME_KEYS.get(prefix, prefix + '_NAME')
     if prefix in REVIEW_ROLES:
         name = prefix.lower()
@@ -187,8 +182,6 @@ def render_role(prefix, body, values, agent, *, context7=False):
         model = values[tier]
         readonly = prefix == 'DECIDER' or prefix in REVIEW_ROLES
         tools = values['AGENT_TOOLS_READONLY' if readonly else prefix + '_TOOLS']
-        if context7 and 'mcp__context7__*' not in tools:
-            tools = f'{tools}, mcp__context7__*'
         # A JSON string is also a YAML double-quoted scalar.
         front_matter = (
             f'---\nname: {quote(name)}\ndescription: {quote(description)}\n'
@@ -222,44 +215,6 @@ def checked_path(target, relative):
             if not expected:
                 raise ValueError(f'несовместимый путь назначения: {path}')
     return path
-
-
-def context7_config(path, template, existing):
-    text = existing.decode('utf-8') if existing is not None else template.decode('utf-8')
-    if path.name == '.mcp.json':
-        config = json.loads(text)
-        if not isinstance(config, dict) or not isinstance(config.get('mcpServers', {}), dict):
-            raise ValueError(f'{path}: ожидается объект mcpServers')
-        servers = config.setdefault('mcpServers', {})
-        if 'context7' in servers:
-            return existing
-        servers['context7'] = {'type': 'http', 'url': CONTEXT7_URL}
-        return (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-
-    separator = '' if not text or text.endswith('\n') else '\n'
-    updated = f'{text}{separator}\n[mcp_servers.context7]\nurl = "{CONTEXT7_URL}"\n'
-    # With a fresh file (or the original empty HARNESS template), appending a
-    # TOML table is safe without a parser on Python 3.9–3.10.
-    if any(line.strip() and not line.lstrip().startswith('#') for line in text.splitlines()):
-        try:
-            import tomllib
-        except ImportError as error:
-            raise ValueError(f'{path}: для добавления Context7 в существующий TOML '
-                             'запусти установщик с Python 3.11 или новее') from error
-        try:
-            servers = tomllib.loads(text).get('mcp_servers', {})
-        except ValueError as error:
-            raise ValueError(f'{path}: некорректный TOML: {error}') from error
-        if not isinstance(servers, dict):
-            raise ValueError(f'{path}: ожидается таблица mcp_servers')
-        if 'context7' in servers:
-            return existing
-        try:
-            tomllib.loads(updated)
-        except ValueError as error:
-            raise ValueError(f'{path}: добавь context7 вручную в существующую таблицу '
-                             'mcp_servers, сохранив остальные настройки') from error
-    return updated.encode('utf-8')
 
 
 def atomic_write(path, data, mode, *, replace=False):
@@ -338,12 +293,9 @@ def install(args, target):
     values_file = values_arg.resolve() if values_arg else None
     read_explicit = read_json_values if args.values_json else read_values
     explicit = read_explicit(values_file) if values_file else {}
-    defaults = CODEX_DEFAULTS.copy()
-    if args.context7:
-        defaults.update(CONTEXT7_DEFAULTS)
     values = get_values(keys, saved, explicit, target, values_file,
                         literal=args.values_json is not None,
-                        defaults=defaults)
+                        defaults=CODEX_DEFAULTS)
 
     for key in STATE_FILES + ARCHIVE_FILES:
         path = values[key]
@@ -381,8 +333,7 @@ def install(args, target):
         outputs.append((substitute(name), substitute(body, json_string=name.endswith('.json')), mode))
     for prefix, body in roles:
         for agent in agents:
-            name, rendered = render_role(prefix, substitute(body), values, agent,
-                                         context7=args.context7)
+            name, rendered = render_role(prefix, substitute(body), values, agent)
             outputs.append((name, rendered, 0o644))
 
     files = {}
@@ -411,20 +362,6 @@ def install(args, target):
         if destinations.intersection(path.parents):
             raise ValueError(f'{path.relative_to(target)}: родительский каталог совпадает с файлом шаблона')
 
-    mcp_updates = {}
-    if args.context7:
-        for relative in ('.mcp.json', '.codex/config.toml'):
-            path = target / relative
-            if path not in files:
-                continue
-            template, mode = files[path]
-            existing = path.read_bytes() if path.exists() else None
-            content = context7_config(path, template, existing)
-            if existing is not None:
-                mode = stat.S_IMODE(path.stat().st_mode)
-                mcp_updates[path] = existing
-            files[path] = (content, mode)
-
     entries = saved.copy()
     entries.pop('HARNESS_PROFILE', None)
     entries['HARNESS_AGENT'] = 'both' if saved_clients and saved_clients != selected else selected
@@ -452,13 +389,7 @@ def install(args, target):
     prefix = '[dry-run] ' if args.dry_run else ''
     print(f'{prefix}Клиенты: {", ".join(agents)}')
     for path, (content, mode) in sorted(files.items()):
-        if path in mcp_updates and content != mcp_updates[path]:
-            action = 'будет добавлен Context7' if args.dry_run else 'добавлен Context7'
-            if not args.dry_run:
-                if path.read_bytes() != mcp_updates[path]:
-                    raise ValueError(f'{path}: настройки изменились во время установки, повтори запуск')
-                atomic_write(path, content, mode, replace=True)
-        elif path.exists():
+        if path.exists():
             action = 'совпадает' if path.read_bytes() == content else 'сохранён существующий'
         elif args.dry_run:
             action = 'будет создан'
@@ -473,8 +404,6 @@ def main():
     parser.add_argument('--target', type=Path, help='целевой каталог')
     parser.add_argument('--agent', choices=(*CLIENTS, 'both'),
                         help='интеграция (для нового проекта по умолчанию claude)')
-    parser.add_argument('--context7', action='store_true',
-                        help='подключить проектный MCP Context7 для выбранных клиентов')
     values_options = parser.add_mutually_exclusive_group()
     values_options.add_argument('--values', type=Path, help='файл KEY=значение')
     values_options.add_argument('--values-json', type=Path, help='JSON-объект со строковыми значениями')

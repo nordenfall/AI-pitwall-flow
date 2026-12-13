@@ -28,9 +28,8 @@ project hooks, the target directory must be a Git repository.
    the task you describe, a product specification, or relevant README sections.
    You can start with one fix and add larger tasks later.
 
-   - Use `--product-doc "docs/Product Brief.md"` to select a source. Paths
-     can be absolute or relative to `--target`.
-   - Add `--context7` to enable the Context7 MCP server.
+   Use `--product-doc "docs/Product Brief.md"` to select a source. Paths
+   can be absolute or relative to `--target`.
 
 ## How Main handles a task
 

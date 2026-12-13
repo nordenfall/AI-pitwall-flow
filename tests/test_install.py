@@ -106,7 +106,7 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual((target / '.claude').exists(), agent in ('claude', 'both'))
                 self.assertEqual((target / '.codex').exists(), agent in ('codex', 'both'))
                 if agent != 'codex':
-                    self.assertNotIn('context7', json.loads((target / '.mcp.json').read_text())['mcpServers'])
+                    self.assertEqual(json.loads((target / '.mcp.json').read_text())['mcpServers'], {})
                 if agent != 'claude':
                     self.assertNotIn('mcp_servers', tomllib.loads((target / '.codex/config.toml').read_text()))
                 skill_source = ROOT / 'templates/skills/add-subagent/SKILL.md'
@@ -375,75 +375,35 @@ class InstallTest(unittest.TestCase):
         self.assertIn('verifier.toml', result.stderr)
         self.assertFalse(target.exists())
 
-    def test_context7_installs_for_selected_clients(self):
-        url = 'https://mcp.context7.com/mcp'
-        for agent in ('claude', 'codex', 'both'):
-            with self.subTest(agent=agent):
-                values = make_values(self.base, agent)
-                lines = values.read_text().splitlines(keepends=True)
-                values.write_text(''.join(line for line in lines
-                                          if not line.startswith(('MCP_NOTE=', 'DOCS_MCP='))))
-                target = self.base / agent
-                self.install(target, agent, values, '--context7')
-                self.assertIn('Context7', (target / 'AGENTS.md').read_text())
-                claude = target / '.mcp.json'
-                codex = target / '.codex/config.toml'
-                self.assertEqual(claude.exists(), agent != 'codex')
-                self.assertEqual(codex.exists(), agent != 'claude')
-                if claude.exists():
-                    self.assertEqual(json.loads(claude.read_text())['mcpServers']['context7'],
-                                     {'type': 'http', 'url': url})
-                    self.assertIn('mcp__context7__*',
-                                  (target / '.claude/agents/architect.md').read_text())
-                if codex.exists():
-                    self.assertEqual(tomllib.loads(codex.read_text())['mcp_servers']['context7'],
-                                     {'url': url})
-                    role = tomllib.loads((target / '.codex/agents/architect.toml').read_text())
-                    self.assertIn('via Context7', role['developer_instructions'])
+    def test_removed_server_option_is_rejected_before_install(self):
+        target = self.base / 'unused'
+        self.assertNotIn('--context7', invoke(INIT, '--help').stdout)
+        result = self.install(target, 'both', make_values(self.base, 'both'), '--context7', check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('--context7', result.stderr)
+        self.assertFalse(target.exists())
 
-    def test_context7_merges_project_configs_and_preserves_custom_entry(self):
-        values = make_values(self.base, 'both')
+    def test_install_preserves_mcp_settings_and_explicit_tool_lists(self):
         target = self.base / 'project'
-        self.install(target, 'both', values)
+        (target / '.codex').mkdir(parents=True)
         claude = target / '.mcp.json'
         codex = target / '.codex/config.toml'
-        original_claude = {'mcpServers': {'other': {'type': 'http', 'url': 'https://example.test/mcp'}}}
-        original_toml = '# Keep this comment\n[mcp_servers.other]\ncommand = "echo"\n'
-        claude.write_text(json.dumps(original_claude))
-        codex.write_text(original_toml)
+        claude.write_text('{"mcpServers": {"other": {"command": "echo"}}}\n')
+        codex.write_text('# Keep this comment\n[mcp_servers.other]\ncommand = "echo"\n')
         codex.chmod(0o600)
-        dry = self.install(target, 'both', None, '--context7', '--dry-run')
-        self.assertEqual(dry.stdout.count('будет добавлен Context7'), 2)
-        self.assertEqual(json.loads(claude.read_text()), original_claude)
-        self.assertEqual(codex.read_text(), original_toml)
-        self.install(target, 'both', None, '--context7')
-        claude_servers = json.loads(claude.read_text())['mcpServers']
-        codex_servers = tomllib.loads(codex.read_text())['mcp_servers']
-        self.assertEqual(claude_servers['other'], original_claude['mcpServers']['other'])
-        self.assertEqual(codex_servers['other'], {'command': 'echo'})
-        self.assertTrue(codex.read_text().startswith(original_toml))
-        self.assertEqual(codex.stat().st_mode & 0o777, 0o600)
-        for config in (claude, codex):
-            config.write_text(config.read_text().replace('https://mcp.context7.com/mcp',
-                                                        'https://mcp.context7.com/mcp/oauth'))
-        before = (claude.read_bytes(), codex.read_bytes())
-        self.install(target, 'both', None, '--context7')
-        self.install(target, 'both')
-        self.assertEqual((claude.read_bytes(), codex.read_bytes()), before)
-
-    def test_context7_validates_both_configs_before_writing(self):
-        values = make_values(self.base, 'both')
-        target = self.base / 'project'
+        original = (claude.read_bytes(), codex.read_bytes())
+        values = make_values(self.base, 'both', MCP_NOTE='Use existing docs.',
+                             DOCS_MCP='local docs', AGENT_TOOLS_READONLY='Read, Grep')
+        self.install(target, 'both', values, '--dry-run')
+        self.assertEqual((claude.read_bytes(), codex.read_bytes()), original)
         self.install(target, 'both', values)
-        claude = target / '.mcp.json'
-        before = claude.read_bytes()
-        codex = target / '.codex/config.toml'
-        codex.write_text('[mcp_servers.other\n')
-        result = self.install(target, 'both', None, '--context7', check=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('некорректный TOML', result.stderr)
-        self.assertEqual(claude.read_bytes(), before)
-        self.assertEqual(codex.read_text(), '[mcp_servers.other\n')
+        self.install(target, 'both')
+        self.assertEqual((claude.read_bytes(), codex.read_bytes()), original)
+        self.assertEqual(codex.stat().st_mode & 0o777, 0o600)
+        self.assertIn('Use existing docs.', (target / 'AGENTS.md').read_text())
+        role = (target / '.claude/agents/architect.md').read_text()
+        self.assertIn('tools: Read, Grep\n', role)
+        self.assertIn('via local docs', role)
 
     def test_add_client_and_retry_preserves_work(self):
         values = make_values(self.base, 'claude')
