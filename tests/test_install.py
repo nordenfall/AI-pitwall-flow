@@ -197,6 +197,30 @@ class InstallTest(unittest.TestCase):
                 self.assertNotIn('model', main_config)
                 self.assertNotIn('model_reasoning_effort', main_config)
 
+    def test_report_and_state_labels_in_both_clients(self):
+        for profile, executor, final_section in (
+            ('light', 'fixer', 'Команда проверки'),
+            ('product', 'executor-1', 'Проверка'),
+        ):
+            with self.subTest(profile=profile):
+                target = self.base / profile
+                values = make_values(self.base, 'both', profile, REPORT_LANG='русский')
+                self.install(target, 'both', profile, values)
+                codex = tomllib.loads((target / f'.codex/agents/{executor}.toml').read_text())
+                claude = (target / f'.claude/agents/{executor}.md').read_text()
+                body = codex['developer_instructions']
+                self.assertEqual(body, claude.split('---\n\n', 1)[1])
+                self.assertIn('русский', body)
+                self.assertEqual(re.findall(r'^### (.+)$', body, re.MULTILINE),
+                                 ['Сделано', 'Допущения', 'Требует решения', final_section])
+                instructions = (target / 'AGENTS.md').read_text()
+                self.assertIn('Russian', instructions)
+                self.assertIn('Дальше', instructions)
+                if profile == 'product':
+                    decider = (target / '.claude/agents/architect.md').read_text()
+                    self.assertIn('Статус: proposed', decider)
+                    self.assertIn('### Чем проверять', decider)
+
     def test_product_routing_and_saved_roles(self):
         target = self.base / 'product'
         values = make_values(self.base, 'both', 'product',
@@ -213,8 +237,8 @@ class InstallTest(unittest.TestCase):
         self.assertIn('NOT RUN', roles['executor-1']['developer_instructions'])
         for name, tier in [('verifier', 'sonnet'), ('reviewer', 'opus')]:
             text = roles[name]['developer_instructions']
-            self.assertIn('только на чтение', text)
-            self.assertNotIn('Право на запись', text)
+            self.assertIn('Read-only', text)
+            self.assertNotIn('Write only within', text)
             claude = (target / f'.claude/agents/{name}.md').read_text()
             self.assertIn('tools: Read, Grep, Glob\n', claude)
             self.assertIn(f'model: "{tier}"', claude)
@@ -290,7 +314,7 @@ class InstallTest(unittest.TestCase):
                     self.assertEqual(tomllib.loads(codex.read_text())['mcp_servers']['context7'],
                                      {'url': url})
                     role = tomllib.loads((target / '.codex/agents/architect.toml').read_text())
-                    self.assertIn('через Context7', role['developer_instructions'])
+                    self.assertIn('via Context7', role['developer_instructions'])
 
     def test_context7_merges_project_configs_and_preserves_custom_entry(self):
         values = make_values(self.base, 'both', 'light')

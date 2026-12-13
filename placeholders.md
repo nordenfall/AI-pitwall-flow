@@ -4,6 +4,10 @@
 содержимом файлов и в именах файлов. Список полей для выбранной комбинации печатает `init.sh --list-keys`.
 Пустое значение допустимо там, где это указано в таблицах.
 
+Правила для агентов, описания ролей и условия делегирования пиши кратко
+на английском. Сохраняй исходные пути, команды, цитаты из решений, названия
+разделов и данные проекта. Для отчётов по умолчанию используй `REPORT_LANG=русский`.
+
 Тип значения:
 
 - **строка** — одна строка текста;
@@ -98,7 +102,7 @@ Claude Code читаются при `--agent claude` или `--agent both`. Дл
 
 | Плейсхолдер | Что подставлять | Python + uv | Node + pnpm |
 |---|---|---|---|
-| `AGENT_NAME`, `AGENT_DESCRIPTION`, `AGENT_ROLE_LINE` | имя, описание и первая строка промпта единственного исполнителя профиля light | `fixer`, «Чинит код по тестам», «Ты исправляешь код в рамках задачи» | то же |
+| `AGENT_NAME`, `AGENT_DESCRIPTION`, `AGENT_ROLE_LINE` | имя, описание и первая строка промпта единственного исполнителя профиля light | `fixer`, `Fix failing code against tests.`, `Fix code within the assigned scope.` | то же |
 | `AGENT_MODEL`, `AGENT_TOOLS` | модель и список инструментов исполнителя light в Claude Code | `sonnet`, `Write, Read, Edit, Grep, Glob, Bash` | то же |
 | `CODEX_AGENT_MODEL` | модель исполнителя light в Codex, можно оставить пустым | пусто | пусто |
 | `CODEX_DECIDER_MODEL`, `CODEX_EXECUTOR_N_MODEL` | модели решающего и исполнителей product в Codex, можно оставить пустыми | пусто | пусто |
@@ -116,18 +120,18 @@ Claude Code читаются при `--agent claude` или `--agent both`. Дл
 | `DECIDER_INPUT_FALLBACK` | блок: таблица «чего нет в задании → что открыть» | таблица из двух колонок | то же |
 | `DECIDER_OPEN_CHOICES` | блок: перечень незакрытых выборов | список пунктов | список пунктов |
 | `EXECUTOR_N_NAME` | имя агента-исполнителя N (N = 1 или 2); оно же имя файла | `backend-architect` | `api-developer` |
-| `EXECUTOR_N_DESCRIPTION` | строка `description` во фронт-маттере. **По ней Claude выбирает, кому делегировать** — писать конкретно, через дело, а не через должность | `Пишет модель данных, миграции и слой доступа. Вызывать, когда решение по схеме уже записано.` | `Пишет HTTP-слой: маршруты, схемы запросов, валидацию.` |
+| `EXECUTOR_N_DESCRIPTION` | строка `description` во фронт-маттере. **По ней Claude выбирает, кому делегировать** — писать конкретно, через дело, а не через должность | `Implement models, migrations and data access after schema approval.` | `Implement HTTP routes, request schemas and validation.` |
 | `EXECUTOR_N_MODEL` | модель этого агента | `opus` | `sonnet` |
 | `EXECUTOR_N_TOOLS` | набор инструментов | `Write, Read, Edit, Grep, Glob, Bash` | то же |
-| `EXECUTOR_N_ROLE_LINE` | первая фраза промпта: кто он и что не делает | `Ты пишешь серверную часть. Технологий не выбираешь и фронтенд не трогаешь.` | `Ты пишешь HTTP-слой. Схему базы и миграции не трогаешь.` |
-| `EXECUTOR_N_SCOPE` | строка: его часть работы | `модель данных, миграции, API` | `HTTP-слой и схемы` |
-| `EXECUTOR_N_INPUT_FALLBACK` | блок: таблица «чего нет в задании → что открыть». Только то, что нужно этому агенту | `нет контракта → openapi.yaml · нет образца → ближайший готовый модуль` | то же |
+| `EXECUTOR_N_ROLE_LINE` | первая фраза промпта: кто он и что не делает | `Implement backend only. Leave technology choices and frontend unchanged.` | `Implement HTTP only. Leave database schema and migrations unchanged.` |
+| `EXECUTOR_N_SCOPE` | строка: его часть работы | `data model, migrations, API` | `HTTP routes and schemas` |
+| `EXECUTOR_N_INPUT_FALLBACK` | блок: таблица «чего нет в задании → что открыть». Только то, что нужно этому агенту | `missing contract → openapi.yaml · missing example → nearest working module` | то же |
 | `EXECUTOR_N_STACK` | блок: его часть стека, дословно из решения. Не пересказывать — расхождение с `DECISIONS_FILE` агент не заметит | `Python 3.12 · SQLAlchemy 2 · Alembic · SQLite` | `Node 22 · Fastify 5 · Zod` |
-| `EXECUTOR_N_IRREVERSIBLE` | блок: перечень необратимого — агент это **предлагает, а не применяет**. Граница безопасности: пусто или невпопад значит, что применит | `удаление и правка применённых миграций · смена схемы боевой базы · удаление таблиц` | `слом контракта API · удаление полей ответа · смена кодов ошибок` |
+| `EXECUTOR_N_IRREVERSIBLE` | блок: перечень необратимого — агент это **предлагает, а не применяет**. Граница безопасности: пусто или невпопад значит, что применит | `editing or deleting applied migrations, changing production schemas, dropping tables` | `breaking API contracts, removing response fields, changing error codes` |
 | `EXECUTOR_N_DUTIES` | блок: что делать, по пунктам — порядок работы и чем проверяет себя | `список пунктов: где заводить модель, как писать миграцию, каким тестом крыть` | `список пунктов: где маршрут, где схема, каким тестом крыть` |
-| `EXECUTOR_N_WRITE_ALLOWED` | строка: что ему можно писать | `исходники, миграции, тесты` | `исходники, тесты` |
+| `EXECUTOR_N_WRITE_ALLOWED` | строка: что ему можно писать | `source, migrations, tests` | `source and tests` |
 | `EXECUTOR_N_EXTRA_STOP_TOPICS` | блок: дополнительные стоп-темы. Нет — пустая строка | пусто | пусто |
-| `EXECUTOR_N_BASH_EXTRA` | блок: особые правила Bash. Нет — пустая строка | `Тесты гонять только через ./scripts/test.sh` | пусто |
+| `EXECUTOR_N_BASH_EXTRA` | блок: особые правила Bash. Нет — пустая строка | `Run tests only via ./scripts/test.sh` | пусто |
 | `AGENT_OWNERSHIP_TABLE` | блок: таблица «агент · задачи · пишет код · модель» | — | — |
 | `AGENT_ROUTING_TABLE` | блок: таблица «ситуация → агент» для скилла `product-workflow` | — | — |
 | `MODEL_ASSIGNMENT_RATIONALE` | блок: почему каждому агенту такая модель | — | — |

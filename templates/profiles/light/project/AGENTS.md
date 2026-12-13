@@ -1,69 +1,36 @@
 # {{PROJECT_NAME}}
 
-Стек: {{STACK}}.
+Stack — {{STACK}}.
 
 {{PROJECT_CONTEXT}}
 
-## Точка входа
+Use Russian for replies and project records unless requested otherwise.
 
-Сессия начинается отсюда. Чат не перечитывается — `{{PLAN_FILE}}` и
-`{{DECISIONS_FILE}}` его заменяют, оба маленькие, читаются целиком.
+## Start or resume
 
-Работа продолжается со строки `[>]` в чеклисте, с её поля «Дальше».
-Чеклиста ещё нет (первая сессия по задаче) — начинать с шага «Прогнать».
+Read `{{PLAN_FILE}}` and `{{DECISIONS_FILE}}` in full instead of replaying chat.
+Resume from «Дальше» at `[>]` using the recorded baseline.
+For a new task, run `{{TEST_COMMAND}}` first. Record the baseline in the checklist.
+Create a subtask per relevant failure or related group.
 
-## Ритуал
+- For an untested feature, write a covering test first.
+- Fix code when a test fails. Leave the test intact. Investigate a suspect test
+  separately using evidence of intended behavior. Report doubt under «Требует решения».
+- On each completed subtask mark `[x]` and immediately append a fact to
+  `{{LOG_SECTION}}` in the plan.
+- Done requires all tests, including new ones, passing via `{{TEST_COMMAND}}`
+  without arguments, then a passing `{{LINT_COMMAND}}`.
 
-**Новая задача начинается с `{{TEST_COMMAND}}`.** Зафиксируй в чеклисте
-`{{PLAN_FILE}}` исходный результат и заведи подзадачу на каждый релевантный
-красный тест или группу связанных падений. При продолжении опирайся на
-записанный результат и следующий шаг из строки `[>]`.
+Search before reading ranges. Redirect long logs to files and read relevant
+parts. Before switching sessions update `[>]` and log facts in `{{LOG_SECTION}}`.
+Record non-obvious rationale in decisions. Use short references in code.
+Avoid comments restating code.
 
-**Задача — фича, а не фикс, и тестов на неё нет.** Первая подзадача —
-написать тест, который её проверяет. Без теста «готово» никак не
-подтвердить.
+## Delegation
 
-**Чиню тест — не трогаю сам тест.** Красный тест значит, что не работает код,
-а не что тест неправильный. Тест неверен на вид — это отдельная гипотеза,
-не запасной путь: подтвердить чтением (что тест проверяет и почему это не
-то поведение, которое нужно), не значит просто отредактировать. Есть
-сомнение — в «Требует решения» отчёта, не молча.
-
-**Закрыл подзадачу.** Статус `[x]` в чеклисте, строка в `{{LOG_SECTION}}`
-файла `{{PLAN_FILE}}` — сразу, не в конце сессии.
-
-**Готово — все тесты зелёные** (или для новой фичи: новый тест плюс всё
-остальное всё ещё зелёное). `{{TEST_COMMAND}}` без аргументов — единственная
-команда, которая отвечает на этот вопрос да/нет.
-
-Перед закрытием — `{{LINT_COMMAND}}`. Красный линт после зелёных тестов не
-считается готовым.
-
-## Экономия контекста
-
-Сначала найди нужные строки поиском, затем читай их диапазоном. Для длинных
-логов используй файл и читай нужную часть. Перед сменой сессии обнови строку
-`[>]` и запиши факты в `{{LOG_SECTION}}`, чтобы работу мог продолжить любой клиент.
-
-## Комментарии в коде
-
-Длинный комментарий — знак, что решение неочевидно: тогда строка в
-`{{DECISIONS_FILE}}`, а в коде — короткая ссылка на неё. Пересказ соседней
-строки — не комментарий вообще.
-
-## Agent
-
-Исполнитель `{{AGENT_NAME}}`. Задача укладывается в одну-две
-правки и всё известно — делать в главном треде, вызов агента дороже.
-
-Задание агенту — коротко: что сделать, что не трогать, какой командой
-проверить. Агент сам читает `{{PLAN_FILE}}` и `{{DECISIONS_FILE}}` — оба
-маленькие, пересказывать их в задании не нужно.
-
-Отчёт агента — четыре секции: Сделано (`файл:строка`) · Допущения · Требует
-решения · Команда проверки. Строку в `{{LOG_SECTION}}` писать из первой.
-Агент state-файлы не редактирует.
-
-## MCP
+Handle one or two clear edits yourself. Otherwise give `{{AGENT_NAME}}` the task,
+boundaries and check command. The agent reads the plan and decisions directly
+and cannot edit state. Require four sections — Сделано (`файл:строка`),
+Допущения, Требует решения, Команда проверки. Use the first for the log.
 
 {{MCP_NOTE}}

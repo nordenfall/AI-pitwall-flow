@@ -1,7 +1,4 @@
 @AGENTS.md
 
-## Claude Code
-
-`Read` больших файлов используй с `offset` и `limit`. Хуки `Read` и `Bash`
-зарегистрированы в `.claude/settings.json`. Исполнитель описан в `.claude/agents/`.
-Для подключения MCP используй `.mcp.json`.
+Use `Read` with `offset` and `limit` on large files. See `.claude/settings.json`
+for Read/Bash hooks, `.claude/agents/` for the executor and `.mcp.json` for MCP.

@@ -1,37 +1,31 @@
 # {{PROJECT_NAME}}
 
-Стек ({{STACK_DECISION_ID}}): {{STACK}}.
-Запускай тесты через `./scripts/test.sh`, линтер через `./scripts/lint.sh`.
+Stack ({{STACK_DECISION_ID}}) — {{STACK}}.
+Use `./scripts/test.sh` and `./scripts/lint.sh`.
 {{MCP_NOTE}}
 
-## Контекст задачи
+Reply and maintain project records in Russian unless requested otherwise.
+Keep field names and follow each file's header.
 
-- Для короткого самостоятельного запроса начни с нужного кода и проверок.
-- При продолжении найди строку `[>]` в разделе `{{ACTIVE_SECTION}}` файла
-  `{{TASKS_FILE}}`. Используй поля «Сделано» и «Дальше». Из `{{PROGRESS_FILE}}`
-  возьми только относящиеся к подзадаче факты из секции её эпика.
-  Если `[>]` отсутствует, проверь незакрытые пункты активного эпика.
-- Цели и критерии в `{{GOAL_FILE}}` нужны, когда уточняешь требования или приёмку.
-  Решения ищи по номеру или теме в индексе `{{INDEX_SECTION}}` файла
-  `{{DECISIONS_FILE}}`. Из раздела `{{PITFALLS_SECTION}}` в `{{PROGRESS_FILE}}`
-  бери совпадения с текущим симптомом. Архивы открывай по конкретной записи.
-- Сначала локализуй нужные строки поиском. Длинный вывод команд сохраняй в файл
-  и читай нужный фрагмент.
+## Context
 
-## Работа над эпиком
+- For a standalone request, start with relevant code and checks.
+- Resume at `[>]` in `{{TASKS_FILE}}` → `{{ACTIVE_SECTION}}` using «Сделано»
+  and «Дальше». Otherwise find unfinished items in the active epic.
+  Read only relevant facts from its section in `{{PROGRESS_FILE}}`.
+- Consult `{{GOAL_FILE}}` for requirements or acceptance. Look up decisions
+  by ID or topic in `{{DECISIONS_FILE}}` → `{{INDEX_SECTION}}`. Match symptoms
+  in `{{PROGRESS_FILE}}` → `{{PITFALLS_SECTION}}`. Open specific archive entries only.
+- Search first, read relevant ranges and redirect long output to a file.
 
-После завершения подтаски поставь `[x]` в `{{TASKS_FILE}}` и допиши в секцию
-эпика в `{{PROGRESS_FILE}}` проверенный результат, пути и команду проверки.
-Перед паузой или передачей работы обнови поля «Сделано» и «Дальше» у `[>]`.
-Можно продолжать в той же сессии, пока полезен накопленный контекст. Смена задачи,
-клиента или переполненный контекст — повод записать точку продолжения и начать
-новую сессию.
+## Progress
 
-Для планирования и закрытия эпика, разбора открытых вопросов, ведения индексов,
-делегирования и выбора проверки рискованных изменений используй скилл
-`product-workflow`. В нём же указано, где искать справочники проекта.
-Формат записи сверяй с шапкой файла,
-который редактируешь.
+Use `product-workflow` for planning, closing epics, open questions, indexes,
+delegation, risk-based review and project references.
 
-Комментарии в коде объясняют причину и занимают до {{COMMENT_MAX_LINES}} строк.
-Подробное обоснование сохраняй в решениях.
+On completion mark the subtask `[x]` in `{{TASKS_FILE}}` and append the verified
+outcome, paths and check command to its epic in `{{PROGRESS_FILE}}`.
+Stay in session while context helps. Update «Сделано» and «Дальше» at `[>]`
+before pausing, handing off or restarting after a task, client or context change.
+
+Explain why in at most {{COMMENT_MAX_LINES}} comment lines. Put detailed rationale in decisions.

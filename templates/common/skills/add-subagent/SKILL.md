@@ -1,45 +1,54 @@
 ---
 name: add-subagent
-description: Интерактивно создаёт постоянного проектного сабагента (subagent) для Claude Code, Codex или обоих. Используй для просьб добавить новую роль, которую можно вызывать в следующих сессиях.
+description: Create a persistent project agent for Codex, Claude Code or both when the user requests a reusable role.
 ---
 
-# Добавить сабагента
+# Add a project agent
 
-Этот skill создаёт определения ролей. Условие вызова запиши в `description`
-нового сабагента. Сохрани существующие `AGENTS.md`, план и журнал проекта.
+Preserve project instructions, plan and logs. Write concise English instructions.
+Default to Russian for user communication and reports unless configured otherwise.
 
-1. Найди корень целевого репозитория. Если сессия запущена из подкаталога, используй корень Git. Без Git используй каталог проекта, в котором установлен этот skill. Посмотри только относящиеся к роли правила из `AGENTS.md` и существующих определений.
-2. Уточни в чате недостающие данные одним сообщением. Для чего нужен агент, когда его вызывать, что он может менять и какой результат должен возвращать? Если клиент не указан, проверь строку `HARNESS_AGENT` в `.harness.values` или наличие проектных интеграций в `.claude/` и `.codex/`. Для одного клиента используй его по умолчанию, для двух предложи выбрать Claude Code, Codex или оба. Предложи короткое имя из строчных латинских букв, цифр и дефисов, если пользователь его не задал. Модель по умолчанию наследуется от главной сессии. Если данных достаточно, переходи к созданию.
-3. Проверь имя файла и поле `name` существующих проектных ролей для выбранных клиентов. При конфликте предложи другое имя. Если пользователь просит перенести существующую роль во второй клиент, прочитай её и создай только недостающее определение.
-4. Запиши определение в выбранном формате. Для обоих клиентов сохрани одинаковые имя, назначение и ожидаемый результат. В Claude Code для роли только на чтение задай `tools: Read, Grep, Glob` и добавляй остальные инструменты по задаче. В Codex укажи запрет на запись в `developer_instructions`. Разрешения Codex наследуются от главной сессии, поэтому запрет в промпте сам по себе их не меняет.
-   - Если Codex защищает `.codex/agents/` от записи, используй штатный запрос разрешения на запись конкретного файла, если он доступен. Если разрешение недоступно или отклонено, сохрани проверенный TOML в свободный файл `add-subagent-<имя>.toml` в корне проекта. Укажи, что регистрация ещё ждёт установки, и дай команду `cp -n -- <файл> .codex/agents/<имя>.toml` для запуска из корня проекта. Если каталога назначения ещё нет, добавь `mkdir -p .codex/agents`.
-5. Перечитай созданные файлы и проверь имя, описание, синтаксис и границы роли. Укажи пути и предложи пример вызова по имени. Запускай нового сабагента, только если пользователь также попросил его выполнить задачу.
+1. Work at the Git root or, outside Git, the project containing this skill.
+   Read relevant `AGENTS.md` rules and role definitions only.
+2. Establish purpose, trigger, write scope, output and client. Check `HARNESS_AGENT`
+   in `.harness.values` or installed `.claude/` and `.codex/` integrations.
+   Default to the sole client. If both exist, offer Claude Code, Codex or both.
+   Suggest a short lowercase ASCII name with digits or hyphens if needed.
+   Default to inherited model. Ask once for missing details only.
+3. Check both filenames and `name` fields for collisions. Suggest another name
+   on conflict. When porting a role, read the original and add only the missing
+   definition. Match name, purpose and output across clients. Put the trigger
+   in `description`.
+4. Use the formats below. For read-only Claude roles start with `Read, Grep, Glob`.
+   Add tools only as needed. In Codex specify write limits in `developer_instructions`.
+   Session permissions still apply. Omit `model` unless explicitly selected.
+5. If Codex protects the destination, request scoped write permission where
+   available. If unavailable or denied, save validated TOML as an unused
+   `add-subagent-<name>.toml` in the root. Report pending registration and give
+   `cp -n -- <file> .codex/agents/<name>.toml` from the root, preceded by
+   `mkdir -p .codex/agents` if missing.
+6. Reread files. Check syntax, name, description and permissions. Report paths
+   and an invocation example. Run the new agent only if explicitly requested.
 
-## Claude Code
-
-Файл `.claude/agents/test-reviewer.md`.
+## .claude/agents/test-reviewer.md
 
 ```markdown
 ---
 name: test-reviewer
-description: Проверяет, что тесты покрывают заявленные критерии приёмки.
+description: Check test coverage against acceptance criteria.
 tools: Read, Grep, Glob
 model: inherit
 ---
 
-Прочитай изменения и относящиеся к ним тесты. Верни пропущенные сценарии
-со ссылками на файлы и строками. Все файлы используй только для чтения.
+Read-only. Inspect changes and related tests. Report gaps in Russian with file and line.
 ```
 
-## Codex
-
-Файл `.codex/agents/test-reviewer.toml`. Укажи `model` только если выбрана конкретная модель Codex.
+## .codex/agents/test-reviewer.toml
 
 ```toml
 name = "test-reviewer"
-description = "Проверяет, что тесты покрывают заявленные критерии приёмки."
+description = "Check test coverage against acceptance criteria."
 developer_instructions = """
-Прочитай изменения и относящиеся к ним тесты. Верни пропущенные сценарии
-со ссылками на файлы и строками. Все файлы используй только для чтения.
+Read-only. Inspect changes and related tests. Report gaps in Russian with file and line.
 """
 ```

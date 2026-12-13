@@ -1,126 +1,104 @@
 ---
 name: product-workflow
-description: Планируй и закрывай эпики HARNESS, разбирай открытые вопросы, веди индексы, делегируй сложную работу и находи справочники проекта.
+description: Plan and close HARNESS epics, resolve questions, update indexes, delegate, review changes and locate project references.
 ---
 
-## Планирование эпика
+Main owns planning, contracts, integration, acceptance and state files.
+Respect user model and effort choices. Suggested Codex main session: Astra 6.3 high.
+Use Russian for user-facing text and project records unless requested otherwise.
 
-Когда берёшь эпик из `## Backlog` в `{{TASKS_FILE}}`, открой шапку плана и
-заведи секцию `## <ID эпика>` в `{{PROGRESS_FILE}}`. Главный агент планирует
-эпик сам. Атомарную задачу оставь одним пунктом. Если нужные решения уже
-приняты, сразу переходи к технической декомпозиции.
+## Plan the epic
 
-1. **Функциональная декомпозиция.** Определи ожидаемое поведение каждой
-   части, зависимости между частями и открытые вопросы. Сверь их с принятыми
-   решениями в `{{DECISIONS_FILE}}`. Не привязывай план к технологии, пока
-   её выбор открыт.
+When taking an epic from `## Backlog` in `{{TASKS_FILE}}`, read the plan header
+and start `## <ID эпика>` in `{{PROGRESS_FILE}}`. Keep atomic tasks intact.
+If all required decisions stand, skip to step 2.
 
-   До детализации каждой части закрой влияющие на неё архитектурные вопросы.
-   Если нужно выбрать технологию, запроси рекомендацию у `{{DECIDER_AGENT}}`.
-   Статус `proposed` означает, что решение ещё не принято. Пока вопрос открыт,
-   продолжай работу над независимыми частями.
+1. **Functional decomposition.** Identify expected behavior, dependencies
+   and open questions. Check `{{DECISIONS_FILE}}`. Resolve architectural
+   questions before detailing affected work. Ask `{{DECIDER_AGENT}}` to recommend
+   technology only for open choices. A `proposed` choice is still pending.
+   Continue independent work without assuming an unapproved technology.
+2. **Technical decomposition.** Define contracts and edit boundaries for ready
+   components. Record atomic subtasks, order, parallel work, acceptance criteria
+   and verification commands in `{{TASKS_FILE}}`.
 
-2. **Техническая декомпозиция.** Для готовых частей определи контракты и
-   границы изменений. Разбей работу на атомарные подзадачи в `{{TASKS_FILE}}`.
-   Укажи порядок выполнения, что можно делать параллельно, критерии приёмки
-   и команды проверки.
+Trace cross-module changes from entry point to consumer in code. In «Проверить вместе»
+name the modules and expected consumer behavior. Find or plan a check and run
+it against the final code before closing.
 
-## Ведение эпика и открытые вопросы
+Keep dependent work in one main chat while a contract question affects multiple
+assignments. In «Передача» specify a verifiable condition for independent work.
+Once met, another chat may resume at the checkpoint. Record results in
+`{{PROGRESS_FILE}}`, architecture decisions and rationale in `{{DECISIONS_FILE}}`.
+Link from the plan.
 
-- Для межмодульного изменения проследи по коду путь от точки входа до
-  потребителя. В «Проверить вместе» укажи реальные модули и ожидаемый эффект
-  на стороне потребителя. Найди команду проверки; если сценарий ещё не покрыт,
-  запланируй такую проверку. Перед закрытием эпика выполни её на итоговом коде.
-- Пока ответ на открытый вопрос о контракте меняет задания нескольким
-  исполнителям, веди эти подтаски в одном основном чате. В «Передача» заранее
-  укажи проверяемое условие, после которого следующий шаг самостоятелен.
-  Когда оно выполнено, новый чат может продолжить по точке возобновления.
-  Результат проверки запиши в `{{PROGRESS_FILE}}`, принятое архитектурное
-  решение и причину — в `{{DECISIONS_FILE}}`. В плане достаточно ссылки.
-- При закрытии сверь правила архивации в шапках плана и прогресса. Развёрнутый
-  блок перенеси в `{{TASKS_ARCHIVE_FILE}}`. В Backlog отметь результат, а
-  оставшуюся ручную проверку запиши в `## Ждёт живой проверки`. В прогрессе
-  сохрани секцию предыдущего эпика для продолжения работы, более ранние
-  закрытые секции перенеси в `{{PROGRESS_ARCHIVE_FILE}}`.
-- Вопрос `(? {{QUESTION_PREFIX}}<N>)` проверь в `## Open questions`. Главный
-  агент спрашивает человека в момент, когда нужен ответ, или явно записывает
-  обратимое допущение в `[>]`. После ответа сними маркер и вопрос, запиши факт
-  в прогресс, а неочевидный выбор — в решения.
+Check `(? {{QUESTION_PREFIX}}<N>)` under `## Open questions`. Ask the user
+when the answer matters or record a reversible assumption at `[>]`. After an
+answer remove both marker and question, log the fact in progress and record
+non-obvious decisions.
 
-## Решения и грабли
-
-- В `{{DECISIONS_FILE}}` добавляй индексную строку и тело решения вместе.
-  При пересмотре заведи новый номер `{{DECISION_PREFIX}}NNN`, обнови статус
-  прежнего решения и его индекс. Сохраняй исходное обоснование.
-- В `{{PROGRESS_FILE}}` дописывай факты в конец их секции. Граблю запиши в
-  `{{PITFALLS_SECTION}}` в формате «дата · урок · признак», полный разбор
-  той же датой — в `{{PITFALLS_FULL_SECTION}}` файла `{{PROGRESS_ARCHIVE_FILE}}`.
-- После обновления решения или грабли запусти `python3 scripts/check_harness_indexes.py`.
-
-## Делегирование
+## Delegate selectively
 
 {{AGENT_ROUTING_TABLE}}
 
-Мелкие правки выполняй в основной сессии. Делегируй независимую работу или
-широкую разведку, если результат можно вернуть коротко. Передавай исполнителю
-только подзадачи, для которых уже приняты необходимые решения.
+Handle small edits, known answers and single-command checks yourself.
+Delegate independent work or broad exploration with a concise deliverable
+only when permitted and available. Avoid nested calls. Otherwise run available
+checks yourself and disclose any missing independent review.
 
-В задании исполнителю укажи ID и результат, относящийся к задаче стек, пример из кода,
-контракт с путями, границы правки и команду проверки. Отчёт включает сделанное
-с путями и строками, допущения, открытые решения, команды и фактические результаты
-проверок (PASS, FAIL или NOT RUN). Главный агент обновляет файлы состояния по результату.
+- Assign ready work to `{{EXECUTOR_1_NAME}}` or `{{EXECUTOR_2_NAME}}` by scope.
+  Parallelize only with an agreed contract, independent outcomes and disjoint
+  write paths. Assign one owner per shared file. Verify prerequisites before
+  dependent steps.
+- Supply ID, outcome, criteria, relevant stack, code example, contract with paths,
+  edit limits and check command. Require changes with file and line, assumptions,
+  open decisions, commands and actual results. Main updates project records.
 
-## Выбор проверки и исполнителей
+## Check and accept
 
-Для основной сессии Codex рекомендуем Astra 6.3 high. Учитывай выбранные
-пользователем модели и effort. Главный агент отвечает за контракт, интеграцию
-и приёмку. Перед делегированием
-определи, какой новый результат нужен. Если он уже есть или достаточно одной
-команды, проверь сам. Учитывай доступность агентов и разрешение на их запуск.
-Если делегирование недоступно, выполни доступные проверки сам и явно отметь,
-где независимая оценка не состоялась. Вложенные вызовы не нужны.
+Integrate changes. Check relevant tests, lint, types and «Проверить вместе».
+Reuse evidence only for unchanged code and conditions. Address FAIL before
+review. For NOT RUN identify why, run an alternative or document the gap.
 
-1. **Постановка.** Мелкую правку сделай сам. Для эпика следуй разделу
-   «Планирование эпика». Выбирай исполнителей для готовых подзадач.
-2. **Реализация.** Выбери одного из `{{EXECUTOR_1_NAME}}` и `{{EXECUTOR_2_NAME}}`
-   по зоне ответственности. Второго подключай параллельно только при согласованном
-   контракте, независимых результатах и непересекающихся путях записи. Назначь
-   владельца общих файлов. Передай критерий приёмки и ограничения. Для зависимых
-   шагов дождись проверенного результата предыдущего.
-3. **Проверки.** Собери итоговое изменение, проверь релевантные тесты, линт,
-   типы и сценарий «Проверить вместе». Используй уже полученные результаты,
-   если код и условия проверки не менялись. Разбери FAIL до ревью. При NOT RUN
-   выясни причину, запусти доступную замену или зафиксируй пробел в проверке.
-4. **Остаточный риск.** Выбери один маршрут на законченное изменение.
-   При пересечении условий выбирай маршрут с большим риском.
-   - Локальный эффект и проверенные критерии — прими сам.
-   - Конкретное сомнение, например повторный вызов или совместимость клиента —
-     передай `verifier` вопрос, контракт, пути и наблюдаемый результат.
-     Попроси также искать контрпример вне исходной гипотезы. Для простого
-     поиска достаточно medium, для анализа нескольких модулей используй high,
-     если клиент поддерживает этот выбор.
-   - Высокая цена ошибки или сомнение в самой постановке — направь `reviewer`
-     на независимое ревью в свежем контексте. Передай исходное требование,
-     критерии, принятые решения, базу сравнения и границы итогового diff.
-     Оставь за пределами задания историю обсуждения и выводы участников.
-     Примеры — необратимая миграция, права доступа, движение денег.
-   - Не запускай обе проверки подряд по умолчанию. Если обнаружился новый
-     существенный риск, пересмотри маршрут. После исправления проверь затронутые
-     сценарии и связи. Повторное полное ревью нужно лишь при изменении риска.
-5. **Эскалация на любом шаге.** При недостающем факте собери данные, при ошибке
-   окружения исправь её в пределах полномочий, при дефекте верни владельцу воспроизведение. Число
-   попыток само по себе не повод повышать effort. Если факты противоречат
-   контракту или остаются конкурирующие причины, дай `reviewer` отдельное задание
-   на экспертный разбор с фактами и проверенными гипотезами. В Codex запроси
-   xhigh только для этого вызова, если доступно. Иначе используй доступный
-   уровень. Проверь вывод предложенным тестом и вернись к прерванному шагу.
-6. **Приёмка.** Сверь критерии с доказательствами на итоговом коде. Не выдавай
-   FAIL или NOT RUN за успешную проверку. Открытый блокер оставь в плане,
-   ручную проверку запиши по правилам эпика. В `{{PROGRESS_FILE}}` кратко отметь
-   выбранную проверку, результат, оставшийся риск и причину эскалации, если была.
+Choose one route per complete change by highest remaining risk.
 
-## Справочники
+- Local, verified behavior — accept directly.
+- Specific doubt such as retries or compatibility — ask `verifier` a focused
+  question with contract, paths and observed behavior. Request counterexamples
+  beyond the hypothesis. Use medium for simple lookups or high for cross-module
+  analysis where supported.
+- High impact (irreversible migration, permissions, payments) or questionable
+  framing — give `reviewer` a fresh context with original requirement, criteria,
+  accepted decisions, comparison base and final diff scope. Exclude discussion
+  history and participants' conclusions.
 
-Справочники открывай по назначению.
+Avoid sequential reviews by default. Reroute for new material risk. After fixes
+recheck affected scenarios and dependencies. Repeat full review only if risk changes.
+
+At any stage gather missing facts, fix environment issues within authority or
+return a reproduction to the owner. Retry count alone never warrants escalation.
+If evidence contradicts the contract or multiple causes remain plausible, give
+`reviewer` a separate expert task with facts and tested hypotheses. Request
+Codex xhigh for that call only if available, otherwise use the available effort.
+Run the distinguishing test and resume the interrupted step.
+
+Match criteria to final evidence. Never count FAIL or NOT RUN as success.
+Keep blockers open. Log review route, outcome, residual risk and any escalation
+reason in `{{PROGRESS_FILE}}`.
+
+## Close and maintain records
+
+- Follow plan and progress headers. Move the expanded epic to `{{TASKS_ARCHIVE_FILE}}`.
+  Record the outcome in Backlog and remaining manual checks in `## Ждёт живой проверки`.
+  Retain the previous epic in progress. Move older closed sections to
+  `{{PROGRESS_ARCHIVE_FILE}}`.
+- Add each decision's index entry and body together. On revision allocate
+  a new `{{DECISION_PREFIX}}NNN`. Update the old status and index, preserving rationale.
+- Append facts to their progress section. Log pitfalls as «дата · урок · признак»
+  under `{{PITFALLS_SECTION}}` and date the full account identically in the
+  progress archive under `{{PITFALLS_FULL_SECTION}}`.
+- After changing decisions or pitfalls run `python3 scripts/check_harness_indexes.py`.
+
+## References on demand
 
 {{REFERENCE_DOCS_TABLE}}

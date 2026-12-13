@@ -1,7 +1,4 @@
 @AGENTS.md
 
-## Claude Code
-
-Для `Read` больших файлов указывай `offset` и `limit`. При предупреждении
-о бюджете сохрани точку продолжения. Если нужен свежий контекст, предложи
-пользователю `/clear`.
+Use `Read` with `offset` and `limit` on large files. Save a checkpoint on
+budget warnings. Suggest `/clear` if a fresh context would help.

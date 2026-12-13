@@ -20,8 +20,7 @@ AGENT_NAME = re.compile(r'[a-zA-Z0-9_-]+')
 CLIENTS = ('claude', 'codex')
 CONTEXT7_URL = 'https://mcp.context7.com/mcp'
 CONTEXT7_DEFAULTS = {
-    'MCP_NOTE': 'Для актуальной документации библиотек используй Context7, '
-                'если он доступен в текущем клиенте.',
+    'MCP_NOTE': 'Use Context7 for current library docs when available.',
     'DOCS_MCP': 'Context7',
 }
 
@@ -33,8 +32,8 @@ PRODUCT_MODELS = {
     'REVIEWER': 'gpt-6.3-astra',
 }
 REVIEW_ROLES = {
-    'VERIFIER': ('MODEL_LOW', 'Проверяет конкретные гипотезы по коду и тестам без правок.'),
-    'REVIEWER': ('MODEL_HIGH', 'Независимо проверяет рискованные изменения или разбирает противоречие без правок.'),
+    'VERIFIER': ('MODEL_LOW', 'Verify a specific risk against code and tests without edits.'),
+    'REVIEWER': ('MODEL_HIGH', 'Independently review high-risk changes or analyze conflicting evidence without edits.'),
 }
 PRODUCT_DEFAULTS = {
     f'CODEX_{role}_{setting}': value
