@@ -17,7 +17,6 @@ CLIENT_DIRS = {'claude': '.claude', 'codex': '.agents'}
 DECISION = '\n## D-001  Решение\nТекст решения.\n'
 VALUES = {
     'ACTIVE_SECTION': '## Сейчас',
-    'EXECUTOR_MODEL': 'sonnet',
     'EXECUTOR_TOOLS': 'Read, Grep, Glob, Bash, Edit, Write',
     'AGENT_TOOLS_READONLY': 'Read, Grep, Glob',
     'BIG_FILE_LIMIT_KB': '1',
@@ -33,8 +32,6 @@ VALUES = {
     'INDEX_SECTION': '## Индекс',
     'LINT_CHECK_INVOCATION': 'true',
     'LINT_FIX_INVOCATION': 'true',
-    'MODEL_HIGH': 'opus',
-    'MODEL_LOW': 'sonnet',
     'PITFALLS_FULL_SECTION': '## Разборы',
     'PITFALLS_SECTION': '## Грабли',
     'PROGRESS_ARCHIVE_FILE': 'docs/progress-archive.md',
@@ -63,12 +60,12 @@ def make_values(folder, agent, **overrides):
     entries = {}
     for entry in keys:
         key, default = entry.split('=', 1)
-        if match := re.fullmatch(r'EXECUTOR_([12])_(NAME|MODEL|TOOLS)', key):
+        if match := re.fullmatch(r'EXECUTOR_([12])_(NAME|TOOLS)', key):
             number, field = match.groups()
             entries[key] = f'executor-{number}' if field == 'NAME' else VALUES['EXECUTOR_' + field]
         elif key.endswith('_DESCRIPTION'):
             entries[key] = 'Проверка: описание с "кавычками" и #'
-        elif key.startswith('CODEX_'):
+        elif key.startswith(('CODEX_', 'CLAUDE_')):
             entries[key] = default
         else:
             entries[key] = VALUES.get(key, 'Описание для ' + key)
@@ -348,7 +345,7 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(roles['verifier']['model_reasoning_effort'], 'medium')
         self.assertEqual(roles['reviewer']['model'], 'custom-model')
         self.assertIn('NOT RUN', roles['executor-1']['developer_instructions'])
-        for name, tier in [('verifier', 'sonnet'), ('reviewer', 'opus')]:
+        for name, tier in [('verifier', 'claude-sonnet-5-5'), ('reviewer', 'claude-opus-5-5')]:
             text = roles[name]['developer_instructions']
             self.assertIn('Read-only', text)
             self.assertNotIn('Write only within', text)
@@ -378,6 +375,72 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(tomllib.loads((roles / 'verifier.toml').read_text())['model'], 'gpt-6.2-sol')
         self.assertNotIn('model', tomllib.loads((target / '.codex/config.toml').read_text()))
 
+    def test_claude_role_defaults_and_overrides(self):
+        values = make_values(self.base, 'claude')
+        config = self.base / 'claude.json'
+        settings = dict(line.split('=', 1) for line in values.read_text().splitlines()
+                        if not line.startswith('CLAUDE_'))
+        settings['PROJECT_CONTEXT'] = CONTEXT
+        config.write_text(json.dumps(settings))
+        target = self.base / 'claude'
+        invoke(INIT, '--target', target, '--agent', 'claude', '--values-json', config)
+        roles = target / '.claude/agents'
+        for name in ('architect', 'reviewer', 'executor-1', 'executor-2', 'verifier'):
+            with self.subTest(role=name):
+                header = (roles / f'{name}.md').read_text().split('---', 2)[1]
+                model, effort = (('claude-opus-5-5', 'high') if name in ('architect', 'reviewer')
+                                 else ('claude-sonnet-5-5', 'medium'))
+                self.assertIn(f'model: "{model}"', header)
+                self.assertIn(f'effort: "{effort}"', header)
+        self.assertNotIn('model', json.loads((target / '.claude/settings.json').read_text()))
+        target = self.base / 'custom'
+        settings.update(CLAUDE_EXECUTOR_1_MODEL='inherit', CLAUDE_EXECUTOR_1_REASONING_EFFORT='high',
+                        CLAUDE_EXECUTOR_2_MODEL='', CLAUDE_EXECUTOR_2_REASONING_EFFORT='')
+        config.write_text(json.dumps(settings))
+        invoke(INIT, '--target', target, '--agent', 'claude', '--values-json', config)
+        roles = target / '.claude/agents'
+        first = (roles / 'executor-1.md').read_text()
+        self.assertIn('model: "inherit"', first)
+        self.assertIn('effort: "high"', first)
+        second = (roles / 'executor-2.md').read_text().split('---', 2)[1]
+        self.assertNotIn('model:', second)
+        self.assertNotIn('effort:', second)
+        listing = invoke(INIT, '--target', target, '--list-keys').stdout
+        self.assertIn('CLAUDE_EXECUTOR_1_REASONING_EFFORT=high', listing)
+        self.assertIn('CLAUDE_EXECUTOR_2_MODEL=\n', listing)
+
+    def test_claude_effort_validation(self):
+        target = self.base / 'bad-effort'
+        values = make_values(self.base, 'both', CLAUDE_REVIEWER_REASONING_EFFORT='unknown')
+        for options in [('--dry-run',), ()]:
+            result = self.install(target, 'both', values, *options, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('CLAUDE_REVIEWER_REASONING_EFFORT', result.stderr)
+            self.assertFalse(list(target.glob('*')))
+
+    def test_claude_legacy_values(self):
+        target = self.base / 'legacy'
+        values = make_values(self.base, 'claude')
+        legacy = [line for line in values.read_text().splitlines() if not line.startswith('CLAUDE_')]
+        models = ['MODEL_HIGH=opus', 'MODEL_LOW=haiku', 'EXECUTOR_1_MODEL=sonnet',
+                  'EXECUTOR_2_MODEL=inherit']
+        values.write_text('\n'.join(legacy + models))
+        self.install(target, 'claude', values)
+        roles = target / '.claude/agents'
+        for name, model in [('architect', 'opus'), ('reviewer', 'opus'), ('verifier', 'haiku'),
+                            ('executor-1', 'sonnet'), ('executor-2', 'inherit')]:
+            self.assertIn(f'model: "{model}"', (roles / f'{name}.md').read_text())
+        saved = target / '.harness.values'
+        old = [line for line in saved.read_text().splitlines() if not line.startswith('CLAUDE_')]
+        saved.write_text('\n'.join(old + models) + '\n')
+        reviewer = roles / 'reviewer.md'
+        reviewer.write_text('Keep my custom role')
+        (roles / 'architect.md').unlink()
+        invoke(INIT, '--target', target)
+        self.assertIn('model: "opus"', (roles / 'architect.md').read_text())
+        self.assertEqual(reviewer.read_text(), 'Keep my custom role')
+        self.assertIn('CLAUDE_VERIFIER_MODEL=haiku', saved.read_text())
+
     def test_example_matches_installer(self):
         example = (ROOT / 'harness.values.example').read_text().splitlines()
         entries = [line for line in example if line and not line.startswith('#')]
@@ -390,16 +453,16 @@ class InstallTest(unittest.TestCase):
         reference = (ROOT / 'placeholders.md').read_text()
         documented = set()
         fields = re.findall(r'^\| `([A-Z][A-Z_0-9]+)` \|', reference, re.MULTILINE)
-        fields.extend(re.findall(r'`(CODEX_\w+_REASONING_EFFORT)`', reference))
+        fields.extend(re.findall(r'`((?:CODEX|CLAUDE)_\w+_REASONING_EFFORT)`', reference))
         for field in fields:
             if 'EXECUTOR_N_' in field:
                 documented.update(field.replace('EXECUTOR_N_', f'EXECUTOR_{n}_') for n in (1, 2))
             else:
                 documented.add(field)
         self.assertEqual(keys, documented)
-        defaults = {line for line in lines if line.startswith('CODEX_')}
+        defaults = {line for line in lines if line.startswith(('CODEX_', 'CLAUDE_'))}
         readme = (ROOT / 'README.md').read_text()
-        self.assertEqual(defaults, set(re.findall(r'^CODEX_\w+=.*$', readme, re.MULTILINE)))
+        self.assertEqual(defaults, set(re.findall(r'^(?:CODEX|CLAUDE)_\w+=.*$', readme, re.MULTILINE)))
 
     def test_local_guide_links(self):
         for guide in ROOT.glob('*.md'):
@@ -579,7 +642,7 @@ class InstallTest(unittest.TestCase):
                 install.result()
         self.assertTrue((target / 'CLAUDE.md').exists())
         self.assertTrue((target / '.codex/agents/executor-1.toml').exists())
-        self.assertIn('EXECUTOR_1_MODEL=sonnet', (target / '.harness.values').read_text())
+        self.assertIn('CLAUDE_EXECUTOR_1_MODEL=claude-sonnet-5-5', (target / '.harness.values').read_text())
         self.assertIn('CODEX_EXECUTOR_1_MODEL=gpt-6.2-sol', (target / '.harness.values').read_text())
 
     def test_decision_index(self):

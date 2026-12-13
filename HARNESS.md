@@ -52,7 +52,7 @@ before the preview.
 | --- | --- |
 | `--target PATH` | Required for installation and preview. Optional for listing keys. |
 | `--agent codex`, `--agent claude` or `--agent both` | Defaults to the saved clients, or Claude Code on a fresh install. |
-| `--list-keys` | Prints fields for the selected clients. Includes Codex role defaults or saved role settings when available. |
+| `--list-keys` | Prints fields for the selected clients. Shows saved model and effort settings or the defaults for each role. |
 | `--values FILE` | Reads `KEY=value` lines. Use `@path` for a value stored in another file. |
 | `--values-json FILE` | Alternative to `--values`. Reads a JSON object of literal strings, including multiline text. |
 | `--dry-run` | Preview installation or skill updates without writing to the target. |

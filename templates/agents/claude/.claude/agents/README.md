@@ -13,8 +13,8 @@ changes or investigates conflicting evidence. These three roles are read-only.
 
 ## Models
 
-The decider and reviewer use `{{MODEL_HIGH}}`. The verifier uses `{{MODEL_LOW}}`.
-Each implementer's front matter specifies its own model.
+Each role's front matter sets its own model and effort. Omitted fields
+use the client's settings. Main uses the session selection.
 
 {{MODEL_ASSIGNMENT_RATIONALE}}
 

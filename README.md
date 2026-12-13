@@ -121,6 +121,34 @@ Once you've filled in `my.values`, run the installer.
 ./init.sh --target /path/to/project --agent codex --values my.values
 ```
 
+## Claude Code settings
+
+We recommend Opus 5.5 at `high` for Main. Select it in your session.
+The installer writes the following defaults to new subagent definitions
+in `.claude/agents/`. Use `--agent claude` with the commands above or
+request overrides in chat with `/setup-harness`.
+
+```ini
+CLAUDE_EXECUTOR_1_MODEL=claude-sonnet-5-5
+CLAUDE_EXECUTOR_1_REASONING_EFFORT=medium
+CLAUDE_EXECUTOR_2_MODEL=claude-sonnet-5-5
+CLAUDE_EXECUTOR_2_REASONING_EFFORT=medium
+CLAUDE_DECIDER_MODEL=claude-opus-5-5
+CLAUDE_DECIDER_REASONING_EFFORT=high
+CLAUDE_VERIFIER_MODEL=claude-sonnet-5-5
+CLAUDE_VERIFIER_REASONING_EFFORT=medium
+CLAUDE_REVIEWER_MODEL=claude-opus-5-5
+CLAUDE_REVIEWER_REASONING_EFFORT=high
+```
+
+For a complex implementation or a check across modules, request `high`
+for that assignment. Reserve `xhigh` for unresolved expert investigations.
+See [Claude Code subagent effort](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)
+for client requirements and overrides. Check the
+[field reference](placeholders.md#claude-code) for legacy settings.
+To change existing roles, edit their front matter and keep the corresponding
+values in `.harness.values` in sync. Reinstallation preserves existing files.
+
 ## Start working
 
 Open the target project in a new session. Give the agent a task or ask it to

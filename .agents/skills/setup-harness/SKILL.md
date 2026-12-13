@@ -91,10 +91,12 @@ state formats and headings. Use documented defaults where missing.
   Keep the decider, `verifier` and `reviewer` read-only. Route focused risks to
   `verifier` and independent review or expert analysis to `reviewer`. Include
   direct work by Main and all five subagents in routing.
-- Claude supports `inherit`. Map requested Codex role settings independently to
-  `CODEX_*_MODEL` and `CODEX_*_REASONING_EFFORT`, including review roles.
-  Keep nonempty defaults on fresh installs unless overridden. Explicit blanks
-  defer to Codex. The user selects the main model in session.
+- Use the per-role models and efforts from the target's `--list-keys` output.
+  Map overrides to `CLAUDE_*_MODEL` and `CLAUDE_*_REASONING_EFFORT` for Claude
+  Code or `CODEX_*_MODEL` and `CODEX_*_REASONING_EFFORT` for Codex. Keep each
+  client and role independent. Omit unrequested overrides to preserve saved
+  values or defaults. Explicit blanks defer that field to the client.
+  Claude accepts `inherit` for the model. Main stays under session control.
 - Write a temporary JSON object with listed keys and string values, including
   multiline text. Omit reused saved settings.
 

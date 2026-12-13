@@ -132,12 +132,27 @@ role TOML so the client can choose. Main's model is selected in the session.
 
 ### Claude Code
 
+Each field uses the explicit value, then the saved value, then the default.
+An explicit blank omits that field from the role's YAML front matter.
+Use `inherit` for the session model. Main stays under session control.
+
+| Model field | Default model | Effort field | Default effort |
+| --- | --- | --- | --- |
+| `CLAUDE_DECIDER_MODEL` | `claude-opus-5-5` | `CLAUDE_DECIDER_REASONING_EFFORT` | `high` |
+| `CLAUDE_EXECUTOR_N_MODEL` | `claude-sonnet-5-5` | `CLAUDE_EXECUTOR_N_REASONING_EFFORT` | `medium` |
+| `CLAUDE_VERIFIER_MODEL` | `claude-sonnet-5-5` | `CLAUDE_VERIFIER_REASONING_EFFORT` | `medium` |
+| `CLAUDE_REVIEWER_MODEL` | `claude-opus-5-5` | `CLAUDE_REVIEWER_REASONING_EFFORT` | `high` |
+
+The installer writes `model` and `effort`. Choose an effort supported by
+the selected model from `low`, `medium`, `high`, `xhigh` or `max`.
+In legacy files, `MODEL_HIGH` supplies the decider and reviewer models,
+`MODEL_LOW` the verifier, and `EXECUTOR_N_MODEL` each implementer.
+Role-specific keys take precedence within the same file.
+Reinstallation saves the new keys and preserves existing role files.
+
 | Field | What to supply |
 | --- | --- |
-| `MODEL_HIGH` | Model for the decider and reviewer |
-| `MODEL_LOW` | Model for the verifier |
 | `AGENT_TOOLS_READONLY` | Tools available to the decider, verifier and reviewer, such as `Read, Grep, Glob` |
-| `EXECUTOR_N_MODEL` | Model for this implementer, or `inherit` |
 | `EXECUTOR_N_TOOLS` | Comma-separated tool list for the implementer |
 | `AGENT_OWNERSHIP_TABLE` | Role, responsibilities, write authority and model for the agent directory guide |
 | `MODEL_ASSIGNMENT_RATIONALE` | Why these models fit the roles |

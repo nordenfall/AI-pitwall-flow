@@ -119,6 +119,15 @@ The installer sets [role defaults](README.md#codex-settings). One-off effort
 changes depend on client support. The workflow is a set of instructions.
 The client controls tool access and whether delegation is available.
 
+## Claude Code model settings
+
+Use [Claude Code role defaults](README.md#claude-code-settings) for new roles.
+We recommend Opus 5.5 at `high` for Main. The user selects the session settings.
+Decider and reviewer use Opus 5.5 at `high`. Both implementers and the verifier
+use Sonnet 5.5 at `medium`. Request `high` for a complex fix or a check across
+modules. For an unresolved contradiction, request `xhigh` for the expert
+reviewer's investigation only, where supported. Keep the same routing rules.
+
 ## Record the outcome
 
 - Report `PASS`, `FAIL` or `NOT RUN` for each command. Resolve failures before

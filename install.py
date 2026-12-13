@@ -18,21 +18,37 @@ VALUE_LINE = re.compile(r'([A-Z][A-Z0-9_]*)=(.*)')
 AGENT_NAME = re.compile(r'[a-zA-Z0-9_-]+')
 CLIENTS = tuple(CLIENT_DIRS)
 
-CODEX_MODELS = {
-    'DECIDER': 'gpt-6.3-astra',
-    'EXECUTOR_1': 'gpt-6.2-sol',
-    'EXECUTOR_2': 'gpt-6.2-sol',
-    'VERIFIER': 'gpt-6.2-sol',
-    'REVIEWER': 'gpt-6.3-astra',
+ROLE_SETTINGS = {
+    'codex': {
+        'DECIDER': ('gpt-6.3-astra', 'high'),
+        'EXECUTOR_1': ('gpt-6.2-sol', 'high'),
+        'EXECUTOR_2': ('gpt-6.2-sol', 'high'),
+        'VERIFIER': ('gpt-6.2-sol', 'high'),
+        'REVIEWER': ('gpt-6.3-astra', 'high'),
+    },
+    'claude': {
+        'DECIDER': ('claude-opus-5-5', 'high'),
+        'EXECUTOR_1': ('claude-sonnet-5-5', 'medium'),
+        'EXECUTOR_2': ('claude-sonnet-5-5', 'medium'),
+        'VERIFIER': ('claude-sonnet-5-5', 'medium'),
+        'REVIEWER': ('claude-opus-5-5', 'high'),
+    },
+}
+LEGACY_CLAUDE_MODELS = {
+    'MODEL_HIGH': ('DECIDER', 'REVIEWER'),
+    'MODEL_LOW': ('VERIFIER',),
+    'EXECUTOR_1_MODEL': ('EXECUTOR_1',),
+    'EXECUTOR_2_MODEL': ('EXECUTOR_2',),
 }
 REVIEW_ROLES = {
-    'VERIFIER': ('MODEL_LOW', 'Verify a specific risk against code and tests without edits.'),
-    'REVIEWER': ('MODEL_HIGH', 'Independently review high-risk changes or analyze conflicting evidence without edits.'),
+    'VERIFIER': 'Verify a specific risk against code and tests without edits.',
+    'REVIEWER': 'Independently review high-risk changes or analyze conflicting evidence without edits.',
 }
-CODEX_DEFAULTS = {
-    f'CODEX_{role}_{setting}': value
-    for role, model in CODEX_MODELS.items()
-    for setting, value in (('MODEL', model), ('REASONING_EFFORT', 'high'))
+ROLE_DEFAULTS = {
+    f'{client.upper()}_{role}_{setting}': value
+    for client, roles in ROLE_SETTINGS.items()
+    for role, (model, effort) in roles.items()
+    for setting, value in (('MODEL', model), ('REASONING_EFFORT', effort))
 }
 
 OPTIONAL = {
@@ -40,7 +56,7 @@ OPTIONAL = {
     'TEST_DEFAULT_ARGS', 'REPORT_LANG',
     *(f'EXECUTOR_{n}_{suffix}' for n in (1, 2)
       for suffix in ('EXTRA_STOP_TOPICS', 'BASH_EXTRA')),
-    *CODEX_DEFAULTS,
+    *ROLE_DEFAULTS,
 }
 ROLE_NAME_KEYS = {'DECIDER': 'DECIDER_AGENT'}
 RESERVED_PROJECT_PATHS = {
@@ -162,32 +178,43 @@ def quote(value):
     return json.dumps(value, ensure_ascii=False).replace(chr(127), r'\u007f')
 
 
+def expand_legacy_models(entries):
+    for old, roles in LEGACY_CLAUDE_MODELS.items():
+        if old in entries:
+            model = entries.pop(old)
+            if model.strip():
+                for role in roles:
+                    entries.setdefault(f'CLAUDE_{role}_MODEL', model)
+
+
 def render_role(prefix, body, values, agent):
     name_key = ROLE_NAME_KEYS.get(prefix, prefix + '_NAME')
     if prefix in REVIEW_ROLES:
         name = prefix.lower()
-        tier, description = REVIEW_ROLES[prefix]
+        description = REVIEW_ROLES[prefix]
     else:
         name = values[name_key]
         description = values[prefix + '_DESCRIPTION']
-        tier = 'MODEL_HIGH' if prefix == 'DECIDER' else prefix + '_MODEL'
     if not AGENT_NAME.fullmatch(name):
         raise ValueError(f'{name_key}: use ASCII letters, digits, hyphens or underscores')
+    key = f'{agent.upper()}_{prefix}'
+    model = values[f'{key}_MODEL'].strip()
+    effort = values[f'{key}_REASONING_EFFORT'].strip()
     if agent == 'claude':
-        model = values[tier]
         readonly = prefix == 'DECIDER' or prefix in REVIEW_ROLES
         tools = values['AGENT_TOOLS_READONLY' if readonly else prefix + '_TOOLS']
         # A JSON string is also a YAML double-quoted scalar.
-        front_matter = (
-            f'---\nname: {quote(name)}\ndescription: {quote(description)}\n'
-            f'model: {quote(model)}\ntools: {tools}\n---\n\n'
-        )
-        return f'.claude/agents/{name}.md', front_matter + body
-    model = values['CODEX_' + prefix + '_MODEL']
+        header = f'---\nname: {quote(name)}\ndescription: {quote(description)}\n'
+        if model:
+            header += f'model: {quote(model)}\n'
+        if effort:
+            if effort not in ('low', 'medium', 'high', 'xhigh', 'max'):
+                raise ValueError(f'{key}_REASONING_EFFORT: unsupported effort {effort!r}')
+            header += f'effort: {quote(effort)}\n'
+        return f'.claude/agents/{name}.md', header + f'tools: {tools}\n---\n\n' + body
     header = f'name = {quote(name)}\ndescription = {quote(description)}\n'
-    if model.strip():
+    if model:
         header += f'model = {quote(model)}\n'
-    effort = values[f'CODEX_{prefix}_REASONING_EFFORT'].strip()
     if effort:
         header += f'model_reasoning_effort = {quote(effort)}\n'
     instructions = '\n'.join(quote(line)[1:-1] for line in body.split('\n'))
@@ -218,17 +245,16 @@ def install(args, target, versions):
         if prefix not in REVIEW_ROLES:
             keys.update((ROLE_NAME_KEYS.get(prefix, prefix + '_NAME'), prefix + '_DESCRIPTION'))
         if 'claude' in agents:
-            if prefix in REVIEW_ROLES:
-                keys.update((REVIEW_ROLES[prefix][0], 'AGENT_TOOLS_READONLY'))
-            elif prefix == 'DECIDER':
-                keys.update(('MODEL_HIGH', 'AGENT_TOOLS_READONLY'))
-            else:
-                keys.update((prefix + '_MODEL', prefix + '_TOOLS'))
-        if 'codex' in agents:
-            keys.update((f'CODEX_{prefix}_MODEL', f'CODEX_{prefix}_REASONING_EFFORT'))
+            readonly = prefix == 'DECIDER' or prefix in REVIEW_ROLES
+            keys.add('AGENT_TOOLS_READONLY' if readonly else prefix + '_TOOLS')
+        for client in agents:
+            key = f'{client.upper()}_{prefix}'
+            keys.update((f'{key}_MODEL', f'{key}_REASONING_EFFORT'))
+    if 'claude' in agents:
+        expand_legacy_models(saved)
     if args.list_keys:
         for key in sorted(keys):
-            value = saved.get(key, CODEX_DEFAULTS[key]) if key in CODEX_DEFAULTS else ''
+            value = saved.get(key, ROLE_DEFAULTS[key]) if key in ROLE_DEFAULTS else ''
             print(f'{key}={value}')
         return
 
@@ -236,9 +262,11 @@ def install(args, target, versions):
     values_file = values_arg.resolve() if values_arg else None
     read_explicit = read_json_values if args.values_json else read_values
     explicit = read_explicit(values_file) if values_file else {}
+    if 'claude' in agents:
+        expand_legacy_models(explicit)
     values = get_values(keys, saved, explicit, target, values_file,
                         literal=args.values_json is not None,
-                        defaults=CODEX_DEFAULTS)
+                        defaults=ROLE_DEFAULTS)
 
     for key in STATE_FILES + ARCHIVE_FILES:
         path = values[key]
