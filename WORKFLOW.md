@@ -105,15 +105,35 @@ Main requests a separate expert review when available. Give the reviewer verifie
 and tested hypotheses. Main runs the distinguishing test and resumes the
 original step. A retry count alone never triggers escalation.
 
+## Subagent effort
+
+Before each call, Main applies the [shared rule](templates/project/AGENTS.md#subagent-effort)
+and the relevant skill. Respect user settings and keep the role default
+unless a rule applies. Raise effort only when the current level falls below
+the requested level. Task size and retry count alone never justify a raise.
+
+| Role and skill | Request for this assignment | Trigger |
+| --- | --- | --- |
+| Decider · `planning` | `xhigh` | An open technology choice is hard to reverse and requires a trade-off between conflicting constraints. |
+| Each implementer · `delegation` | `high` | Correctness depends on interacting business rules, concurrency or complex dependencies. Assess each assignment separately. |
+| Verifier · `verification` | `high` | The check crosses module boundaries or tests a complex invariant. A simple lookup may use `medium`. |
+| Reviewer · `debugging` | `xhigh` | Evidence contradicts the contract or multiple causes still fit after testing hypotheses. Ordinary independent review keeps the default. |
+
+If the client cannot override effort for one assignment, keep the configured
+level and report the limitation. Leave saved settings and Main's effort intact.
+Log the role, requested level and reason with the task outcome. State whether
+the change was confirmed. Existing projects need both the updated skills and
+the [merged manifest](CUSTOMIZE.md#update-an-installation).
+
 ## Codex model settings
 
 | Role | Usual choice | When to change it |
 | --- | --- | --- |
 | Main | Astra 6.3 `high` recommended | The user selects the session model and effort. |
-| Decider | Astra 6.3 `high` | Invoke only for an open technology choice. |
+| Decider | Astra 6.3 `high` | Request `xhigh` for the architectural trade-off above. |
 | Two implementers | Sol 6.2 `high` each | Choose by scope. |
 | Verifier | Sol 6.2 `high` | May use `medium` for a simple lookup. |
-| Reviewer | Astra 6.3 `high` | May request `xhigh` for one expert investigation. |
+| Reviewer | Astra 6.3 `high` | Request `xhigh` for one expert investigation. |
 
 The installer sets [role defaults](README.md#codex-settings). One-off effort
 changes depend on client support. The workflow is a set of instructions.
@@ -124,9 +144,7 @@ The client controls tool access and whether delegation is available.
 Use [Claude Code role defaults](README.md#claude-code-settings) for new roles.
 We recommend Opus 5.5 at `high` for Main. The user selects the session settings.
 Decider and reviewer use Opus 5.5 at `high`. Both implementers and the verifier
-use Sonnet 5.5 at `medium`. Request `high` for a complex fix or a check across
-modules. For an unresolved contradiction, request `xhigh` for the expert
-reviewer's investigation only, where supported. Keep the same routing rules.
+use Sonnet 5.5 at `medium`. Apply the same assignment rules above.
 
 ## Record the outcome
 

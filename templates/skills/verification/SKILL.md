@@ -17,11 +17,15 @@ reason and run an alternative or document the gap.
 - **Local and verified.** Accept directly.
 - **Specific doubt.** Give the verifier a focused question, contract, paths
   and observed behavior. Ask for counterexamples beyond the hypothesis.
-  Where supported, use medium for simple lookups or high for cross-module work.
+  Main must request `high` for this check if it crosses module boundaries
+  or tests a complex invariant such as preserving totals across partial
+  retries. For a simple lookup, Main may use `medium` where supported.
 - **High impact or questionable framing.** For permissions, payments, irreversible
   migrations and comparable risks, give the reviewer a fresh context with the
   original requirement, criteria, accepted decisions, comparison base and final
   diff scope. Exclude discussion history and participants' conclusions.
+  Keep the reviewer default for independent review. High impact alone
+  does not trigger expert diagnosis.
 
 Pass the conversation language to any agent. Avoid sequential reviews by default.
 When independent review is unavailable, perform the available checks and report

@@ -15,7 +15,10 @@ intact. If all required decisions stand, proceed to technical decomposition.
 1. Define observable behavior, acceptance criteria, dependencies and unknowns.
    Check the decision index by topic or ID and read only relevant decisions.
 2. Ask the configured decider to compare options only for unresolved technology
-   choices. Give constraints and criteria. A `proposed` choice remains pending.
+   choices. Give constraints and criteria. Before calling the decider, Main
+   must request `xhigh` for this assignment if the choice is hard to reverse
+   and conflicting constraints force a trade-off. Otherwise keep the default.
+   A `proposed` choice remains pending.
    Continue independent work without assuming approval.
 3. Mark material questions with the configured question marker and link each to
    its task. Ask when an answer matters or record a reversible assumption at

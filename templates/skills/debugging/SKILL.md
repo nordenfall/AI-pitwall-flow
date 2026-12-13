@@ -19,9 +19,10 @@ the current role's permissions. Only Main delegates or updates project records.
    within authority. If evidence contradicts the contract or multiple causes
    still fit, Main requests separate expert analysis from the reviewer under
    Roles when available and permitted. Supply facts, tested hypotheses and
-   conversation language. Request `xhigh` for this call only when supported
-   and consistent with user settings. If delegation is unavailable, Main runs
-   the distinguishing check and reports the missing independent analysis.
+   conversation language. Main must request `xhigh` for this expert
+   investigation only, when supported and consistent with user settings.
+   If delegation is unavailable, Main runs the distinguishing check and
+   reports the missing independent analysis.
    A retry count alone never justifies escalation.
 4. Run the distinguishing test. If inconclusive, report the missing observation
    and keep the issue open. Once confirmed, cover the regression, correct the

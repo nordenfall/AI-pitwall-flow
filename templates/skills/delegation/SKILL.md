@@ -18,6 +18,12 @@ Check prerequisites before dependent steps. Keep unresolved choices with Main.
 
 ## Assignment
 
+Before dispatch, Main must assess each implementer separately. Request
+`high` for this assignment if correctness depends on interacting business
+rules, concurrency or complex dependencies such as ordered updates across
+services. Keep the role default for routine changes with a clear contract.
+A parallel assignment does not raise the other implementer's effort.
+
 - Give the task ID, outcome, acceptance criteria, relevant stack and an example.
 - Specify contract and consumer paths, writable files, exclusions and dependencies.
 - Share the pre-edit baseline and check command. Reuse applicable evidence.

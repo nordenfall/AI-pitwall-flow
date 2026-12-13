@@ -1,8 +1,8 @@
 {
-  "planning": "1.0.0",
-  "delegation": "1.0.0",
-  "verification": "1.0.0",
-  "debugging": "1.0.0",
+  "planning": "1.1.0",
+  "delegation": "1.1.0",
+  "verification": "1.1.0",
+  "debugging": "1.1.0",
   "project-memory": "1.0.0",
   "add-subagent": "1.0.0"
 }

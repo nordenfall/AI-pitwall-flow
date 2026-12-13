@@ -258,6 +258,27 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual(claude.count(rule), 1)
                 self.assertEqual(codex['developer_instructions'].count(rule), 1)
 
+    def test_assignment_effort_rules_for_both_clients(self):
+        target = self.base / 'effort'
+        values = make_values(self.base, 'both', PROGRESS_FILE='docs/status.md')
+        self.install(target, 'both', values)
+        main = (target / 'AGENTS.md').read_text()
+        policy = main.split('## Subagent effort\n', 1)[1].split('\n## ', 1)[0]
+        for term in ('user', 'default', 'assignment', 'retry count', '`docs/status.md`'):
+            self.assertIn(term, ' '.join(policy.lower().split()))
+        rules = {
+            'planning': ('decider', '`xhigh`', 'conflicting constraints'),
+            'delegation': ('implementer', '`high`', 'concurrency'),
+            'verification': ('verifier', '`high`', 'invariant'),
+            'debugging': ('reviewer', '`xhigh`', 'multiple causes'),
+        }
+        for client, directory in CLIENT_DIRS.items():
+            for skill, terms in rules.items():
+                with self.subTest(client=client, skill=skill):
+                    body = (target / directory / 'skills' / skill / 'SKILL.md').read_text()
+                    for term in terms:
+                        self.assertIn(term, ' '.join(body.split()))
+
     def test_codex_role_effort(self):
         assignments = {
             'DECIDER': ('architect', 'xhigh'),

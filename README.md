@@ -52,7 +52,8 @@ load [`setup-harness`](.agents/skills/setup-harness/SKILL.md) in this repository
 The target project gets [six reusable skills](WORKFLOW.md#skills-on-demand).
 At each stage, Main must load the skills whose
 [conditions](templates/project/AGENTS.md#required-skill-triggers) apply.
-Starting a subagent is a separate decision.
+Starting a subagent is a separate decision. Before each call, Main checks
+the [effort rules](WORKFLOW.md#subagent-effort) for that assignment.
 
 ![Skill map. This repository provides setup-harness. The target project provides planning, delegation, verification, debugging, project-memory and add-subagent.](skills.svg)
 
@@ -141,8 +142,8 @@ CLAUDE_REVIEWER_MODEL=claude-opus-5-5
 CLAUDE_REVIEWER_REASONING_EFFORT=high
 ```
 
-For a complex implementation or a check across modules, request `high`
-for that assignment. Reserve `xhigh` for unresolved expert investigations.
+Main requests `high` for complex implementation or verification work.
+The decider and reviewer have separate [conditions for `xhigh`](WORKFLOW.md#subagent-effort).
 See [Claude Code subagent effort](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)
 for client requirements and overrides. Check the
 [field reference](placeholders.md#claude-code) for legacy settings.

@@ -43,6 +43,20 @@ If invocation is unavailable, read the installed `SKILL.md` under
 `.agents/skills/<name>/` (Codex) or `.claude/skills/<name>/` (Claude Code).
 If missing, report the gap and continue independent work.
 
+## Subagent effort
+
+Before each subagent call, Main must check the assignment against the
+relevant skill. User choices take priority. Start from the role default.
+Treat escalation levels as minimums. If the role already meets or exceeds
+the requested level, keep it. Task size or retry count alone never justifies
+an increase.
+
+Request overrides for this assignment only. Never edit saved settings or
+change Main's effort to do so. If the client cannot override effort, keep
+the configured level and report the limitation. For each escalation, log
+the role, requested level and concrete reason with the task outcome in
+`{{PROGRESS_FILE}}`. Distinguish a request from a confirmed change.
+
 ## Indexed records
 
 When consulting indexed records, search the index first. Find decisions by ID
