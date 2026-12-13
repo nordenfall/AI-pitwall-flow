@@ -28,8 +28,67 @@ project hooks, the target directory must be a Git repository.
    the task you describe, a product specification, or relevant README sections.
    You can start with one fix and add larger tasks later.
 
-   Use `--product-doc "docs/Product Brief.md"` to select a source. Paths
-   can be absolute or relative to `--target`.
+## Setup commands and flags
+
+These examples use every installation flag available in chat. Replace the
+paths, preview the plan, then remove `--dry-run` to install.
+
+**Codex**
+
+```text
+$setup-harness --target "/path/to/project" --agent both --decision-mode guided --product-doc "docs/Product Brief.md" --dry-run
+```
+
+**Claude Code**
+
+```text
+/setup-harness --target "/path/to/project" --agent both --decision-mode guided --product-doc "docs/Product Brief.md" --dry-run
+```
+
+| Flag | Values and behavior |
+| --- | --- |
+| `--target PATH` | A separate project directory. Quote paths containing spaces. |
+| `--agent CLIENT` | `codex`, `claude` or `both`. Either chat client can install either integration. |
+| `--decision-mode MODE` | `key` (default for new projects) or `guided` for learning. [Compare modes](#how-much-to-discuss). |
+| `--product-doc PATH` | Chat only. Use an absolute path or one relative to `--target`. Omit for automatic discovery. |
+| `--dry-run` | Preview installation or updates without writing to the target. |
+| `--update-skills` | Update all six installed skills. |
+| `--update-skill NAME` | Update one of `planning`, `delegation`, `verification`, `debugging`, `project-memory` or `add-subagent`. |
+
+**Skill updates** use one update flag per command. Omit `--agent` to cover
+all installed clients or select an installed client. Leave out
+`--decision-mode` and `--product-doc`. Either chat prefix works for both examples.
+
+```text
+$setup-harness --target "/path/to/project" --update-skills --dry-run
+/setup-harness --target "/path/to/project" --agent claude --update-skill verification --dry-run
+```
+
+<details>
+<summary>Terminal examples and flags specific to <code>./init.sh</code></summary>
+
+Run from the HARNESS repository. Generate a template, fill in the
+[project values](placeholders.md), then preview the installation.
+
+```bash
+./init.sh --agent both --decision-mode guided --list-keys > my.values
+# Fill in my.values before running the next command.
+./init.sh --target "/path/to/project" --agent both --decision-mode guided --values my.values --dry-run
+```
+
+| Terminal flag | Behavior |
+| --- | --- |
+| `-h`, `--help` | Show command help and exit. |
+| `--list-keys` | Print the configuration template. Add `--target PATH` to include saved role settings. |
+| `--values FILE` | Read `KEY=value` lines from a file. |
+| `--values-json FILE` | Read a JSON object with string values as an alternative to `--values`. |
+
+The installer reuses saved clients and defaults to `claude` on a fresh
+install if you omit `--agent`. Choose at most one values file. For
+[skill updates](#update-skills), omit both values flags, `--list-keys`
+and `--decision-mode`.
+
+</details>
 
 ## How much to discuss
 
