@@ -33,32 +33,32 @@ project hooks, the target directory must be a Git repository.
 
 ## How Main handles a task
 
-Main chooses how much planning and delegation the task needs. The same
-[workflow](WORKFLOW.md) applies to both clients.
+Main chooses who implements the change based on scope, then selects a review
+based on the remaining risk. Even a one-line permission change can warrant
+independent review. Both clients follow the same [workflow](WORKFLOW.md).
+The diagram shows the recommended Codex models and effort levels.
 
-| Task | What Main does |
-| --- | --- |
-| Small, self-contained fix | Edits the code directly, checks the result and logs it without creating an epic. |
-| Larger feature | Defines expected behavior, asks the decider about open technology choices, then plans contracts and checks. |
-| Independent components | Assigns one or two implementers. Parallel work requires an agreed contract and separate files. |
+![Main handles small edits directly, uses planning for dependencies and delegation for assignments, then selects a review by risk. Debugging can start at any step.](workflow.svg)
 
 For code changes, Main runs the tests before editing and shares that baseline
 with implementers. For behavior without coverage, start with a failing test.
 Run the full `./scripts/test.sh` without arguments, then `./scripts/lint.sh`
 before accepting the change. For documentation alone, verify content and links.
 
-Review depends on remaining risk, even when Main wrote the code. Main can
-accept a verified local fix, ask the verifier a focused question, or request
-independent review for changes such as permission checks or data migrations.
-
-![How Main plans work, selects implementers, and chooses a review based on risk](workflow.svg)
-
 ## Skills on demand
 
-A small fix can stay with Main. [Six reusable skills](WORKFLOW.md#skills-on-demand)
-cover planning, delegation, verification, debugging, project memory and adding
-agents. Main loads the procedure relevant to the task. Loading a skill does
-not start a subagent.
+Run [`setup-harness`](.agents/skills/setup-harness/SKILL.md) from this repository.
+The target project gets [six reusable skills](WORKFLOW.md#skills-on-demand).
+Main loads only the procedures the task needs. Starting a subagent is a
+separate decision.
+
+![Skill map. This repository provides setup-harness. The target project provides planning, delegation, verification, debugging, project-memory and add-subagent.](skills.svg)
+
+For example, Main can use `debugging` to isolate a flaky test in the same
+session. A routine progress entry needs no skill. Closing an epic calls for
+`project-memory`.
+
+## Update skills
 
 Both clients read project paths, checks, role assignments and references from
 `.harness/project.md`. Each client gets the same skill files. After updating

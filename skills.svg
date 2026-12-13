@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 474" width="1080" height="474" role="img" aria-labelledby="title desc">
+<title id="title">Available skills by location</title>
+<desc id="desc">Run setup-harness from this repository to install or update. In the target project, use planning for epics, delegation for assignments, verification for review, debugging for diagnosis, project-memory for indexes and archives, and add-subagent for new roles.</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#587187" d="M0 0L7 4L0 8Z"/></marker>
+</defs>
+<rect width="1080" height="474" fill="#f5f8fc"/>
+<g font-family="DejaVu Sans, sans-serif">
+<g aria-label="In the HARNESS repository">
+  <rect x="24" y="24" width="1032" height="70" rx="13" fill="#172f49"/>
+  <text x="46" y="66" font-size="19" fill="#ffffff" font-weight="700">This repository</text>
+  <text x="268" y="66" font-size="20" fill="#ace9df" font-weight="700" font-family="DejaVu Sans Mono, monospace">setup-harness</text>
+  <text x="500" y="66" font-size="20" fill="#ffffff">Install the workflow or update its skills.</text>
+</g>
+<g aria-label="In the target project">
+  <rect x="24" y="108" width="1032" height="342" rx="16" fill="#ffffff" stroke="#d6e1eb" stroke-width="1.6"/>
+  <rect x="24" y="108" width="190" height="342" rx="14" fill="#d9f1ec"/>
+  <text x="119" y="271" font-size="23" fill="#00695f" font-weight="700" text-anchor="middle">Target</text>
+  <text x="119" y="299" font-size="23" fill="#00695f" font-weight="700" text-anchor="middle">project</text>
+  <path d="M214 279H238M238 144V414" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M238 144h16" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="238" cy="144" r="4" fill="#00695f"/>
+  <text x="268" y="151" font-size="20" fill="#00695f" font-weight="700" font-family="DejaVu Sans Mono, monospace">planning</text>
+  <text x="500" y="151" font-size="20" fill="#172f49">Break an epic into tasks and resolve choices.</text>
+  <path d="M268 171H1034" fill="none" stroke="#d6e1eb" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M238 198h16" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="238" cy="198" r="4" fill="#00695f"/>
+  <text x="268" y="205" font-size="20" fill="#00695f" font-weight="700" font-family="DejaVu Sans Mono, monospace">delegation</text>
+  <text x="500" y="205" font-size="20" fill="#172f49">Assign owners, file boundaries and checks.</text>
+  <path d="M268 225H1034" fill="none" stroke="#d6e1eb" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M238 252h16" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="238" cy="252" r="4" fill="#00695f"/>
+  <text x="268" y="259" font-size="20" fill="#00695f" font-weight="700" font-family="DejaVu Sans Mono, monospace">verification</text>
+  <text x="500" y="259" font-size="20" fill="#172f49">Choose direct acceptance or a review.</text>
+  <path d="M268 279H1034" fill="none" stroke="#d6e1eb" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M238 306h16" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="238" cy="306" r="4" fill="#00695f"/>
+  <text x="268" y="313" font-size="20" fill="#00695f" font-weight="700" font-family="DejaVu Sans Mono, monospace">debugging</text>
+  <text x="500" y="313" font-size="20" fill="#172f49">Reproduce a failure and isolate the cause.</text>
+  <path d="M268 333H1034" fill="none" stroke="#d6e1eb" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M238 360h16" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="238" cy="360" r="4" fill="#00695f"/>
+  <text x="268" y="367" font-size="20" fill="#00695f" font-weight="700" font-family="DejaVu Sans Mono, monospace">project-memory</text>
+  <text x="500" y="367" font-size="20" fill="#172f49">Maintain decisions, indexes and archives.</text>
+  <path d="M268 387H1034" fill="none" stroke="#d6e1eb" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M238 414h16" fill="none" stroke="#65a89e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="238" cy="414" r="4" fill="#00695f"/>
+  <text x="268" y="421" font-size="20" fill="#00695f" font-weight="700" font-family="DejaVu Sans Mono, monospace">add-subagent</text>
+  <text x="500" y="421" font-size="20" fill="#172f49">Create a reusable role for either client.</text>
+</g>
+</g>
+</svg>

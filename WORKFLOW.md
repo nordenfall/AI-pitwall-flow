@@ -4,7 +4,7 @@ Main owns the outcome, planning, contracts, integration, acceptance and project
 records. The same workflow applies to Codex and Claude Code. Two decisions
 are independent. Who should implement the change? How much review does it need?
 
-![How Main chooses implementers and review based on scope and risk](workflow.svg)
+![When Main uses each project skill, assigns implementers and requests review](workflow.svg)
 
 ## Skills on demand
 
